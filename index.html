@@ -1,0 +1,1366 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ワスレナ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
+<title>ワスレナ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<script>if(!/\/$|\.html$/.test(location.pathname))location.replace(location.pathname+'/'+location.search)</script>
+<style>
+/* 仕事リンク集と同じ白い見た目：白地・紺の文字・大きな色の板（桃・空・若葉）・丸ゴシックの見出し */
+:root{color-scheme:light;
+  --bg:#fff; --panel:#fff; --soft:#f5f6f8; --ink:#1b2440; --ink2:#36405c; --sub:#5f6880; --faint:#9aa1b2; --line:#e7e9ef;
+  --peach:#ffd9c7; --sky:#dce8ff; --leaf:#d3f0e0; --sun:#f07a4a;
+  --accent:#f07a4a; --accent-soft:#ffe9de;
+  --again:#e5484d; --hard:#e0a514; --good:#2fae74; --easy:#4c7ff0; --ok:#1f8f5c;
+  --round:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif; --ja:"Noto Sans JP",-apple-system,"Hiragino Sans",sans-serif;
+  --pop:cubic-bezier(.34,1.4,.64,1);
+}
+html[data-time=noon]{--sun:#e0a514}
+html[data-time=night]{--peach:#d9ddf5;--sun:#f4d58a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ja);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 6px) 16px 104px}
+header{display:flex;align-items:center;justify-content:space-between;padding:6px 2px 4px}
+.logo{font-family:var(--round);font-weight:900;font-size:1.2rem;display:flex;align-items:center;gap:8px}
+.logo i{width:14px;height:14px;border-radius:50%;background:#f07a4a;display:inline-block}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);
+  display:flex;justify-content:center;gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5}
+nav.tabs button{flex:1;max-width:150px;min-height:44px;background:none;border:0;padding:8px 4px;border-radius:999px;color:var(--sub);font-size:.85rem;font-weight:500;transition:background .2s,color .2s}
+nav.tabs button.on{color:var(--ink);background:var(--peach);font-weight:700}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:28px;padding:18px;margin-bottom:14px}
+.card.sky{background:var(--sky);border-color:transparent}
+.card.leaf{background:var(--leaf);border-color:transparent}
+.card.peach{background:var(--peach);border-color:transparent}
+.card.soft{background:var(--soft);border-color:transparent}
+.card.sky input[type=text],.card.sky textarea,.card.soft textarea,.card.leaf input[type=text]{background:#fff;border-color:transparent}
+.card.sky textarea:focus,.card.soft textarea:focus{border-color:var(--ink)}
+h2{font-family:var(--round);font-weight:900;font-size:1.08rem;margin:0 0 10px;color:var(--ink)}
+.big{font-family:var(--round);font-size:3.2rem;font-weight:900;line-height:1}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.btn{border:0;border-radius:999px;padding:12px 20px;background:var(--ink);color:#fff;font-weight:700;min-height:44px;transition:transform .25s var(--pop),opacity .2s}
+.btn:active{transform:scale(.96)}
+.btn.ghost{background:#fff;color:var(--ink)}
+.card:not(.sky):not(.leaf):not(.peach) .btn.ghost{background:var(--soft)}
+.btn.plain{background:#fff;border:1.5px solid var(--line);color:var(--ink);font-weight:500}
+.btn:disabled{background:var(--line);color:var(--sub);cursor:default;transform:none}
+.btn.wide{width:100%;padding:15px;font-size:1.05rem}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 12px;padding:0 16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-size:.85rem;min-height:44px}
+.chip.on{background:var(--sky);border-color:transparent;font-weight:700}
+/* ホームの大きな板（仕事リンク集のヒーローと同じ作り） */
+.hero{position:relative;margin:6px 0 14px;padding:20px 18px 18px;border-radius:40px;background:var(--peach);overflow:hidden}
+.hero .orb{position:absolute;width:78px;height:78px;border-radius:50%;background:var(--sun);right:22px;top:18px;transition:transform .6s var(--pop)}
+html[data-time=night] .hero{background:#dfe4fb}
+html[data-time=night] .hero .orb::after{content:"";position:absolute;width:64px;height:64px;border-radius:50%;background:#dfe4fb;left:26px;top:-8px}
+.hero .half{position:absolute;width:160px;height:80px;border-radius:160px 160px 0 0;background:#fff;opacity:.55;left:-34px;bottom:-1px}
+.hero>*:not(.orb):not(.half){position:relative}
+.hi{margin:0;color:var(--ink2);font-size:.85rem}
+.hero h1{margin:4px 0 14px;font-family:var(--round);font-weight:900;font-size:1.75rem;line-height:1.3;max-width:13em}
+.today{display:flex;align-items:center;gap:12px;background:#fff;border-radius:22px;padding:14px 14px 14px 18px}
+.today .hint{margin-top:4px}
+.today .btn{padding:14px 22px;font-size:1rem;flex:none}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stat{background:var(--soft);border-radius:22px;padding:10px 14px}
+.stat b{display:block;font-family:var(--round);font-weight:900;font-size:1.4rem;line-height:1.3}
+.stat span{font-size:.72rem;color:var(--sub)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:96px;margin-top:4px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.72rem;color:var(--sub);height:100%;justify-content:flex-end}
+.bars i{flex:none;display:block;width:100%;max-width:26px;background:var(--ink);border-radius:8px 8px 3px 3px;min-height:3px;transform-origin:bottom;animation:grow .7s var(--pop) both}
+.bars div:first-child i{background:#f07a4a}
+.bars div:first-child span:last-child{color:var(--ink);font-weight:700}
+@keyframes grow{from{transform:scaleY(0)}}
+label.f{display:block;font-size:.82rem;color:var(--sub);margin:12px 0 4px}
+input[type=text],input[type=search],textarea,select{width:100%;border:1.5px solid var(--line);background:var(--soft);border-radius:14px;padding:12px 14px;font-size:16px;outline:none;transition:border-color .2s,background .2s}
+input[type=text]:focus,textarea:focus,select:focus{border-color:var(--ink);background:#fff}
+select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%);background-position:calc(100% - 20px) 52%,calc(100% - 14px) 52%;background-size:6px 6px;background-repeat:no-repeat;padding-right:34px}
+input[type=range]{accent-color:var(--ink)}
+input[type=checkbox]{accent-color:var(--ink);width:22px;height:22px;flex:none;margin:0}
+label.chk{display:flex;gap:12px;align-items:center;min-height:48px;padding:10px 14px;margin-top:8px;background:var(--soft);border-radius:14px;font-size:.88rem;line-height:1.5}
+textarea{min-height:120px;resize:vertical}
+.hint{font-size:.8rem;color:var(--sub);margin-top:6px;line-height:1.65}
+/* Mac がお休み中の帯 */
+.away{display:flex;gap:10px;align-items:center;margin:4px 0 12px;padding:8px 8px 8px 14px;border-radius:14px;background:var(--soft);color:var(--ink2);font-size:.78rem;line-height:1.5;min-height:44px}
+.away.err{background:#fff1e8;color:var(--ink)}
+.away>span{flex:1}
+.away .btn{padding:6px 14px;min-height:36px;font-size:.8rem}
+.away::before{content:"";flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;background:#d9ddf5;box-shadow:inset -6px -2px 0 0 #8b93b8}
+.away b{color:var(--ink)}
+.ready{display:flex;align-items:center;gap:12px;background:var(--leaf);border-radius:22px;padding:10px 10px 10px 16px;margin-bottom:10px}
+#aiReadyAdd .ready{background:#fff}
+.ready b{display:block;font-size:.92rem}
+.ready b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ready small{color:var(--sub);font-size:.76rem}
+.ready .btn{padding:8px 16px;min-height:38px;font-size:.85rem;flex:none}
+/* 学習 */
+.study-top{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:.82rem;color:var(--sub)}
+.prog{flex:1;height:10px;background:var(--peach);border-radius:99px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--sun);border-radius:99px;transition:width .5s var(--pop)}
+.face{min-height:230px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:54px 18px 24px;position:relative;background:var(--sky);border:0;border-radius:40px;overflow:hidden}
+.face::after{content:"";position:absolute;width:120px;height:60px;border-radius:120px 120px 0 0;background:#fff;opacity:.5;right:-20px;bottom:-1px;pointer-events:none}
+.face>*{position:relative;z-index:1}
+.face .q{font-family:var(--round);font-size:2.1rem;font-weight:900;word-break:break-word;line-height:1.3}
+.face .a{font-size:1.4rem;font-weight:700;margin-top:16px;padding:14px 16px;background:#fff;border-radius:22px;width:100%;word-break:break-word;animation:up .45s var(--pop) both}
+@keyframes up{from{opacity:0;transform:translateY(10px) scale(.98)}}
+.face .meta{position:absolute;top:14px;left:18px;font-size:.74rem;color:var(--ink2);background:rgba(255,255,255,.7);padding:2px 10px;border-radius:99px}
+.speak{position:absolute;top:6px;right:8px;background:none;border:0;min-width:44px;min-height:44px;display:grid;place-items:center;color:var(--ink)}
+.judge{margin-top:10px;font-size:.9rem;font-weight:700;background:#fff;border-radius:99px;padding:4px 14px}
+.judge.ok{color:var(--ok)} .judge.close{color:#a6700a} .judge.ng{color:var(--again)}
+#askArea{margin-top:12px}
+.grades{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;position:fixed;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;padding:14px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(rgba(255,255,255,0),#fff 22%);z-index:4}
+#gradeArea{padding-bottom:110px}
+.curvebox{background:var(--soft);border-radius:28px;padding:12px 16px;margin-top:12px}
+.curvebox summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:32px}
+.curvebox summary::-webkit-details-marker{display:none}
+.curvebox summary::after{content:"曲線を見る";font-size:.75rem;color:var(--sub);flex:none}
+.curvebox[open] summary::after{content:"閉じる"}
+body.studying .wrap{padding-bottom:16px}
+@media (hover:none){.kbd{display:none}}
+.grades button{border:0;border-radius:22px;padding:12px 4px 10px;color:var(--ink);font-family:var(--round);font-weight:900;font-size:.98rem;line-height:1.3;background:color-mix(in srgb,var(--c) 20%,#fff);transition:transform .25s var(--pop)}
+.grades button::before{content:"";display:block;width:10px;height:10px;border-radius:50%;background:var(--c);margin:0 auto 5px}
+.grades button:active{transform:scale(.94)}
+.grades button small{display:block;font-family:var(--ja);font-weight:500;font-size:.72rem;color:var(--ink2)}
+.grades button.sug{box-shadow:0 0 0 2.5px var(--ink)}
+.g1{--c:var(--again)} .g2{--c:var(--hard)} .g3{--c:var(--good)} .g4{--c:var(--easy)}
+.curve{width:100%;height:auto;display:block}
+.curve .lb{paint-order:stroke;stroke:var(--panel);stroke-width:3px}
+.curve-legend{display:flex;gap:14px;font-size:.74rem;color:var(--sub);margin-top:4px;flex-wrap:wrap}
+.curve-legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px;border-radius:2px}
+.retention-now{font-size:.82rem;color:var(--sub)}
+.retention-now b{color:var(--ink);font-family:var(--round);font-weight:900;font-size:1.15rem}
+.kbd{font-size:.7rem;color:var(--faint);text-align:center;margin-top:8px}
+/* 一覧 */
+.item{display:flex;gap:10px;align-items:center;padding:11px 4px;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .t{font-weight:700;word-break:break-word}
+.item .s{font-size:.82rem;color:var(--sub);word-break:break-word}
+.meter{width:56px;height:8px;border-radius:99px;background:var(--soft);overflow:hidden;flex:none}
+.meter i{display:block;height:100%;border-radius:99px}
+.x{background:none;border:0;color:var(--faint);font-size:1.1rem;padding:4px 8px;min-width:44px;min-height:44px;border-radius:50%}
+/* 10秒休憩 */
+.ov{position:fixed;inset:0;background:rgba(27,36,64,.94);display:none;align-items:center;justify-content:center;z-index:20;color:#fff;text-align:center;padding:24px}
+.ov.on{display:flex}
+.ov .btn.ghost{background:rgba(255,255,255,.14);color:#fff}
+.ring{width:160px;height:160px;margin:0 auto 18px;position:relative}
+.ring svg{transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--round);font-weight:900;font-size:3rem}
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:999px;font-size:.88rem;z-index:30;display:none;max-width:90vw;text-align:center;line-height:1.5;animation:up .35s var(--pop) both}
+.done{text-align:center;padding:30px 10px}
+.done .sprout{width:84px;height:84px;margin:0 auto 6px;border-radius:50%;background:var(--leaf);display:grid;place-items:center;font-size:2.4rem}
+#v-home{display:flex;flex-direction:column}
+#v-home.empty .chips,#v-home.empty .today,#v-home.empty .stats,#v-home.empty>.card:not(#emptyHelp){display:none}
+.face .q.long{font-family:var(--ja);font-size:1.2rem;font-weight:700;text-align:left;white-space:pre-wrap;width:100%}
+.face .q.xlong{font-size:1rem}
+.face .q,.face .a{white-space:pre-wrap}
+.face .a.long{font-size:1.05rem;font-weight:500;text-align:left}
+.cimg{max-width:100%;max-height:240px;border-radius:16px;margin-top:12px;object-fit:contain;background:#fff}
+textarea.sm{min-height:52px}
+.imgpick{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:.82rem;color:var(--sub)}
+.imgpick img{width:44px;height:44px;object-fit:cover;border-radius:12px}
+.thumb{width:40px;height:40px;object-fit:cover;border-radius:10px;flex:none}
+.cand{display:flex;gap:10px;align-items:flex-start;padding:10px;margin-top:8px;background:#fff;border-radius:22px}
+.cand input[type=checkbox]{margin-top:12px;width:20px;height:20px;flex:none}
+.cand textarea{min-height:40px;field-sizing:content;padding:8px 10px;font-size:15px;border-radius:12px;background:var(--soft) !important}
+.working{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:.88rem;color:var(--ink2)}
+.working i{width:16px;height:16px;border:2.5px solid rgba(27,36,64,.15);border-top-color:var(--ink);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.seg{display:flex;background:rgba(255,255,255,.6);border-radius:999px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:none;border-radius:999px;padding:8px 4px;font-size:.82rem;color:var(--ink2);min-height:44px}
+.seg button.on{background:#fff;color:var(--ink);font-weight:700}
+.rc{display:flex;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--line);font-size:.9rem}
+.rc input{width:20px;height:20px;flex:none}
+.rc.hit .t{color:var(--ok)}
+.compare{display:flex;align-items:flex-end;gap:14px;margin:6px 0 10px}
+.compare div{text-align:center;font-size:.76rem;color:var(--sub)}
+.compare b{display:block;font-family:var(--round);font-weight:900;font-size:2rem;color:var(--ink)}
+.calib{width:100%;height:auto;background:#fff;border-radius:20px}
+.modal{position:fixed;inset:0;background:rgba(27,36,64,.45);display:none;align-items:flex-end;justify-content:center;z-index:25}
+.modal.on{display:flex}
+.modal .sheet{background:#fff;width:100%;max-width:640px;border-radius:40px 40px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto;animation:up .35s var(--pop) both}
+.pair{display:flex;gap:8px}
+.mic{display:flex;align-items:center;justify-content:center;gap:8px}
+.mic.on{background:var(--peach);border-color:transparent}
+.mic.on svg{animation:beat 1s ease-in-out infinite}
+@keyframes beat{50%{transform:scale(1.25)}}
+.voice-note{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));z-index:5;background:var(--ink);color:#fff;border-radius:99px;padding:8px 16px;font-size:.82rem;display:flex;gap:8px;align-items:center;max-width:calc(100vw - 32px);width:max-content}
+.voice-note i{width:8px;height:8px;border-radius:50%;background:#f07a4a;animation:beat 1s ease-in-out infinite}
+.card.soft .btn.ghost{background:#fff}
+.head{position:relative;overflow:hidden;margin:6px 0 14px;padding:20px 20px 18px;border-radius:40px;background:var(--peach)}
+.head::after{content:"";position:absolute;width:120px;height:60px;border-radius:120px 120px 0 0;background:#fff;opacity:.55;right:-14px;bottom:-1px}
+.head h1{position:relative;margin:0;font-family:var(--round);font-weight:900;font-size:1.5rem;line-height:1.3}
+.head p{position:relative;margin:4px 0 0;color:var(--ink2);font-size:.85rem}
+.head input{position:relative;margin-top:12px;background:#fff;border-color:transparent}
+#list .item{background:var(--soft);border:0;border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.tag{display:inline-block;background:var(--sky);border-radius:99px;padding:1px 10px;font-size:.72rem;color:var(--ink)}
+.pair .btn{flex:1}
+.hidden{display:none !important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><i></i>&nbsp;&nbsp;ワスレナ</div>
+    <div class="retention-now" id="hdrInfo"></div>
+  </header>
+  <div class="away hidden" id="away"></div>
+
+  <!-- HOME -->
+  <section id="v-home">
+    <div class="chips" id="deckChips"></div>
+    <section class="hero">
+      <i class="orb"></i><i class="half"></i>
+      <p class="hi" id="hi"></p>
+      <h1 id="heroTitle">忘れかけたころに、<br>もう一度。</h1>
+      <div class="today">
+        <div class="grow">
+          <div class="big" id="dueCount">0</div>
+          <div class="hint" id="dueDetail"></div>
+        </div>
+        <button class="btn" id="startBtn">はじめる</button>
+      </div>
+    </section>
+    <div id="aiReadyHome"></div>
+    <div class="stats">
+      <div class="stat"><b id="stTotal">0</b><span>カード総数</span></div>
+      <div class="stat"><b id="stRet">–</b><span>平均の記憶率</span></div>
+      <div class="stat"><b id="stStreak">0</b><span>連続日数</span></div>
+    </div>
+    <div class="card">
+      <h2>これから7日間の復習</h2>
+      <div class="bars" id="forecast"></div>
+      <div class="hint">「忘れかけ」の日に合わせて出題します。濃いオレンジが今日（期限切れを含む）。</div>
+    </div>
+    <div class="card sky">
+      <h2>思い出す練習とふり返り</h2>
+      <div class="pair">
+        <button class="btn ghost" id="goRecall">白紙に書き出す</button>
+        <button class="btn ghost" id="goInsight">自分の忘れ方</button>
+      </div>
+      <div class="hint" id="recallHint">本を閉じて、覚えていることを全部書き出すテストです。</div>
+    </div>
+    <div class="card soft" id="emptyHelp">
+      <h2>まだカードがありません</h2>
+      <div class="hint">「追加」から単語を入れるか、お試し用の英単語を読み込んでください。</div>
+      <button class="btn" id="loadSample" style="margin-top:10px">お試し英単語（20語）を入れる</button>
+    </div>
+  </section>
+
+  <!-- STUDY -->
+  <section id="v-study" class="hidden">
+    <div class="study-top">
+      <button class="x" id="quitStudy" title="やめる">✕</button>
+      <button class="x hidden" id="undoBtn" title="1つ戻す" aria-label="1つ戻す" style="color:var(--ink)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+      <div class="prog"><i id="progBar" style="width:0"></i></div>
+      <span id="progText"></span>
+      <span id="timer">0:00</span>
+    </div>
+    <div id="studyBody">
+      <div class="card face" id="face">
+        <span class="meta" id="cardMeta"></span>
+        <button class="speak" id="speakBtn" title="読み上げ" aria-label="読み上げ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+        <div class="q" id="qText"></div>
+        <img class="cimg hidden" id="qImg" alt="">
+        <div class="a hidden" id="aText"></div>
+        <img class="cimg hidden" id="aImg" alt="">
+        <div class="judge hidden" id="judge"></div>
+      </div>
+      <div id="askArea">
+        <input type="text" id="typeIn" placeholder="答えを入力して Enter（思い出す練習）" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button class="btn wide" id="revealBtn" style="margin-top:10px">答えを見る</button>
+        <button class="btn plain wide mic" id="micBtn" style="margin-top:8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>声で答える</span></button>
+        <div class="kbd">スペース：答えを見る</div>
+      </div>
+      <div class="voice-note hidden" id="voiceNote"><i></i><span></span></div>
+      <div id="gradeArea" class="hidden">
+        <details class="curvebox" id="curveBox">
+          <summary><span class="retention-now" id="retNow"></span><span class="retention-now grow" id="nextInfo"></span></summary>
+          <svg class="curve" id="curve" viewBox="0 0 320 128"></svg>
+          <div class="curve-legend">
+            <span><i style="background:var(--sub)"></i>これまでの忘れ方</span>
+            <span><i style="background:var(--good)"></i>「覚えてた」を押した後</span>
+            <span><i style="background:repeating-linear-gradient(90deg,var(--again) 0 3px,transparent 3px 6px)"></i>目標の記憶率</span>
+          </div>
+        </details>
+        <div class="grades" id="grades">
+          <button class="g1" data-g="1">忘れた<small></small></button>
+          <button class="g2" data-g="2">あやしい<small></small></button>
+          <button class="g3" data-g="3">覚えてた<small></small></button>
+          <button class="g4" data-g="4">余裕<small></small></button>
+        </div>
+        <div class="kbd">1〜4キーでも押せます ／ Z：1つ戻す</div>
+      </div>
+    </div>
+    <div id="studyDone" class="card done hidden">
+      <div class="sprout">🌱</div>
+      <h2 style="font-size:1.3rem;margin-top:8px">今日の分はおしまい</h2>
+      <div class="hint" id="doneText"></div>
+      <button class="btn" id="backHome" style="margin-top:14px">ホームへ</button>
+    </div>
+  </section>
+
+  <!-- ADD -->
+  <section id="v-add" class="hidden">
+    <div class="row" style="margin-bottom:12px">
+      <span style="font-size:13px;color:var(--sub)">追加先</span>
+      <select id="addDeck" class="grow"></select>
+      <button class="btn plain" id="newDeck">＋デッキ</button>
+    </div>
+    <div class="card sky">
+      <h2>写真や文章から AI で作る</h2>
+      <div id="aiReadyAdd"></div>
+      <div class="seg" id="aiKind">
+        <button data-k="vocab" class="on">単語・用語</button><button data-k="qa">一問一答</button><button data-k="cloze">穴埋め</button>
+      </div>
+      <textarea id="aiText" class="sm" style="margin-top:10px" placeholder="教科書・ノート・記事の文章を貼り付け"></textarea>
+      <div class="row" style="margin-top:8px">
+        <label class="btn plain grow" style="text-align:center">写真から<input type="file" id="aiPhoto" accept="image/*" class="hidden"></label>
+        <button class="btn grow" id="aiGo">候補を作る</button>
+      </div>
+      <div class="imgpick hidden" id="aiPhotoPrev"><img alt=""><span></span><button class="x" id="aiPhotoClear" title="写真を外す">✕</button></div>
+      <div class="working hidden" id="aiWorking"><i></i><span>読んでいます…</span></div>
+      <div class="hint" id="aiMsg">Mac の Claude が読んで、試験に出そうなところをカードにします（20〜60秒）。Mac がお休み中なら依頼を預かり、起きたら自動で作ります。</div>
+      <div id="aiCands"></div>
+      <button class="btn wide hidden" id="aiAdd" style="margin-top:10px"></button>
+    </div>
+    <div class="card">
+      <h2>1枚ずつ追加</h2>
+      <label class="f">表（問題）</label>
+      <textarea id="addFront" class="sm" placeholder="例：abandon ／ 日本国憲法の三大原則は？" autocomplete="off"></textarea>
+      <div class="imgpick" id="pickF"><label class="btn plain" style="padding:8px 16px">＋画像<input type="file" accept="image/*" class="hidden"></label><img class="hidden" alt=""><button class="x hidden" title="画像を外す">✕</button></div>
+      <label class="f">裏（答え）</label>
+      <textarea id="addBack" class="sm" placeholder="例：捨てる、断念する ／ 国民主権・基本的人権の尊重・平和主義" autocomplete="off"></textarea>
+      <div class="imgpick" id="pickB"><label class="btn plain" style="padding:8px 16px">＋画像<input type="file" accept="image/*" class="hidden"></label><img class="hidden" alt=""><button class="x hidden" title="画像を外す">✕</button></div>
+      <div class="hint">単語だけでなく、質問と答え・年号・公式・図や写真も入れられます。Shift+Enter で改行。</div>
+      <label class="chk"><input type="checkbox" id="addRev"><span>逆向き（裏→表）のカードも作る</span></label>
+      <button class="btn wide" id="addBtn" style="margin-top:12px">追加（Enter）</button>
+      <div class="hint" id="addMsg"></div>
+    </div>
+    <div class="card soft">
+      <h2>まとめて貼り付け</h2>
+      <textarea id="bulk" placeholder="abandon,捨てる&#10;acquire	手に入れる&#10;deadline：締め切り"></textarea>
+      <div class="hint">1行に1枚。表と裏は「,」「タブ」「：」「 - 」のどれかで区切ります。スプレッドシートからそのまま貼れます。</div>
+      <button class="btn ghost" id="bulkBtn" style="margin-top:10px">まとめて追加</button>
+    </div>
+  </section>
+
+  <!-- LIST -->
+  <section id="v-list" class="hidden">
+    <div class="head">
+      <h1>カード一覧</h1>
+      <p id="listCount"></p>
+      <input type="text" id="search" placeholder="カードを検索">
+    </div>
+    <div id="list"></div>
+    <div class="hint" style="text-align:center">カードを押すと、直したり消したりできます。</div>
+  </section>
+
+  <!-- RECALL (白紙に書き出す) -->
+  <section id="v-recall" class="hidden">
+    <div class="study-top"><button class="x" id="recallBack" title="戻る">✕</button><span class="grow" id="recallTitle"></span><span id="recallTimer"></span></div>
+    <div id="recallWrite">
+      <div class="card">
+        <h2 id="recallLead"></h2>
+        <textarea id="recallIn" style="min-height:240px" placeholder="思い出せたものを、1行に1つずつ書く（英単語でも意味でもOK）"></textarea>
+        <div class="hint">見返さずに、出てこなくても粘って書くのがコツ。この苦労が記憶を強くします。</div>
+        <button class="btn wide" id="recallCheck" style="margin-top:10px">答え合わせ</button>
+      </div>
+    </div>
+    <div id="recallResult" class="hidden">
+      <div class="card">
+        <div class="compare" id="recallCompare"></div>
+        <div class="hint">自動で照らし合わせました。思い出せていたのに外れているものは、チェックを付けてください。</div>
+        <div id="recallList"></div>
+        <button class="btn wide" id="recallApply" style="margin-top:12px"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSIGHT (自分の忘れ方) -->
+  <section id="v-insight" class="hidden">
+    <div class="study-top"><button class="x" id="insightBack" title="戻る">✕</button><span class="grow">自分の忘れ方</span></div>
+    <div class="card sky">
+      <h2>予想と実際の差</h2>
+      <div id="insightLead" class="retention-now"></div>
+      <svg class="calib" id="calib" viewBox="0 0 320 196"></svg>
+      <div class="hint" id="insightNote"></div>
+      <button class="btn wide hidden" id="insightApply" style="margin-top:10px"></button>
+    </div>
+    <div class="card">
+      <h2>よく忘れるカード</h2>
+      <div id="weakList"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="v-set" class="hidden">
+    <div class="head"><h1>設定</h1><p>覚え方とデータの守り方</p></div>
+    <div class="card">
+      <h2>覚え方の設定</h2>
+      <label class="f">目標の記憶率：<b id="retVal"></b></label>
+      <input type="range" id="setRet" min="80" max="97" step="1" style="width:100%">
+      <div class="hint">記憶率がこの値まで下がる日（＝忘れかけ）に復習を出します。上げると確実になるかわりに復習が増えます。おすすめは90%。</div>
+      <label class="f">1日の新しいカードの上限</label>
+      <input type="text" id="setNew" inputmode="numeric">
+      <label class="f">1日の復習の上限（これより溜まったら新しいカードをお休み）</label>
+      <input type="text" id="setCap" inputmode="numeric">
+      <label class="f">「10秒、目を閉じる」休憩の間隔（枚ごと。0で無し）</label>
+      <input type="text" id="setRest" inputmode="numeric">
+      <div class="hint">休んでいる10秒の間に、脳がいま覚えた内容を高速で再生して定着させる、という研究に基づく機能です。スマホを見ずに目を閉じるのがコツ。</div>
+      <label class="chk" style="margin-top:14px"><input type="checkbox" id="setType"><span>答えを入力してから確認する（思い出す練習を強める）</span></label>
+      <label class="chk"><input type="checkbox" id="setAutoSpeak"><span>問題を自動で読み上げる</span></label>
+      <label class="chk"><input type="checkbox" id="setVoice"><span>声で答える（問題を読み上げ → 声で答える → 答えを聞いて「覚えてた」などと声で採点。通勤など手ぶらで）<br><small id="voiceSupport" style="color:var(--sub)"></small></span></label>
+    </div>
+    <div class="card hidden" id="ghCard">
+      <h2>Mac なしで使う（GitHub）</h2>
+      <div class="retention-now" id="ghState"></div>
+      <div class="row" style="margin-top:10px">
+        <input type="password" id="ghIn" placeholder="鍵を貼り付け" autocomplete="off" style="flex:1;min-width:0">
+        <button class="btn plain" id="ghSave">保存</button>
+      </div>
+      <div class="hint">AI のカード作りとバックアップは、GitHub の機械が Max の枠で行います。Mac は電源が切れていても大丈夫です。鍵はこの iPhone の中だけに置き、バックアップには入れません。</div>
+    </div>
+    <div class="card">
+      <h2>データとバックアップ</h2>
+      <div class="retention-now" id="backupState"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn plain" id="backupNow">今すぐ Mac に保存</button>
+        <button class="btn plain" id="restoreMac">Mac から戻す</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn plain" id="exportBtn">ファイルに書き出す</button>
+        <label class="btn plain" style="display:inline-block">ファイルから読み込む<input type="file" id="importIn" accept=".json,application/json" class="hidden"></label>
+      </div>
+      <div class="hint" id="backupHint">1日1回、Mac に自動でバックアップします（30日分）。Mac がお休み中の日は、次に Mac が起きたときに保存します。カードはこの iPhone の中にあるので、Mac が無くても学習は続けられます。</div>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs">
+  <button data-v="home" class="on">ホーム</button>
+  <button data-v="add">追加</button>
+  <button data-v="list">一覧</button>
+  <button data-v="set">設定</button>
+</nav>
+
+<div class="ov" id="restOv">
+  <div>
+    <div class="ring">
+      <svg width="160" height="160"><circle cx="80" cy="80" r="70" stroke="rgba(255,255,255,.2)" stroke-width="8" fill="none"/>
+        <circle id="ringArc" cx="80" cy="80" r="70" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="440" stroke-dashoffset="0"/></svg>
+      <b id="ringNum">10</b>
+    </div>
+    <div style="font-size:20px;font-weight:700">10秒、目を閉じて</div>
+    <div style="opacity:.8;margin-top:8px;line-height:1.7">いま見た数枚を、頭の中でぼんやり思い浮かべるだけ。<br>スマホは見ないでください。</div>
+    <button class="btn ghost" id="skipRest" style="margin-top:18px">とばす</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal" id="editModal">
+  <div class="sheet">
+    <h2>カードを直す</h2>
+    <label class="f">表</label><textarea id="edFront" class="sm"></textarea>
+    <label class="f">裏</label><textarea id="edBack" class="sm"></textarea>
+    <div class="row" style="margin-top:12px">
+      <button class="btn plain" id="edDel">削除</button>
+      <span class="grow"></span>
+      <button class="btn plain" id="edCancel">やめる</button>
+      <button class="btn" id="edSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ========== 記憶モデル（FSRS-4.5 の式と標準の重み） ========== */
+const W=[0.4872,1.4003,3.7145,13.8206,5.1618,1.2298,0.8975,0.031,1.6474,0.1367,1.0461,2.1072,0.0793,0.3246,1.587,0.2272,2.8755];
+const F=19/81, C=-0.5, DAY=864e5, MIN=6e4, LEARN_AHEAD=20*MIN;
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const R=(days,S)=>Math.pow(1+F*days/S,C);                     // 記憶率
+const ivl=(S,r)=>clamp(Math.round(S/F*(Math.pow(r,1/C)-1)),1,36500); // 記憶率 r まで下がる日数
+const D0=g=>clamp(W[4]-(g-3)*W[5],1,10);
+function nextD(D,g){const d=D-W[6]*(g-3);return clamp(W[7]*D0(4)+(1-W[7])*d,1,10)}
+function sUp(D,S,r,g){return S*(1+Math.exp(W[8])*(11-D)*Math.pow(S,-W[9])*(Math.exp(W[10]*(1-r))-1)*(g===2?W[15]:1)*(g===4?W[16]:1))}
+function sDown(D,S,r){return Math.min(S,W[11]*Math.pow(D,-W[12])*(Math.pow(S+1,W[13])-1)*Math.exp(W[14]*(1-r)))}
+// 自分の忘れ方に合わせた倍率（案5）。1 = 標準のモデル
+const K=()=>db.set.k||1, Rc=(days,S)=>R(days,S*K()), ivlc=(S,r)=>ivl(S*K(),r);
+function retention(c,now){if(c.state==='new'||!c.last)return null;return Rc((now-c.last)/DAY,c.S)}
+
+// 評価 g(1-4) を押したらどうなるか（カードは書き換えない）
+function preview(c,g,now){
+  const r=db.set.ret/100, n={...c};
+  n.reps=(c.reps||0)+1; n.last=now;
+  if(c.state==='new'){
+    n.S=W[g-1]; n.D=D0(g);
+    if(g===4){n.state='review';n.due=now+ivlc(n.S,r)*DAY}
+    else {n.state='learning';n.due=now+[1,5,10][g-1]*MIN}
+    return n;
+  }
+  if(c.state==='learning'){
+    if(g===1){n.due=now+MIN}
+    else if(g===2){n.due=now+5*MIN}
+    else{n.state='review';n.due=now+Math.max(1,Math.round(ivlc(n.S,r)*(g===4?1.5:1)))*DAY}
+    return n;
+  }
+  // review
+  const t=(now-c.last)/DAY, rr=Rc(t,c.S);
+  n.D=nextD(c.D,g);
+  if(g===1){n.S=sDown(c.D,c.S,rr);n.lapses=(c.lapses||0)+1;n.state='learning';n.due=now+MIN;return n}
+  n.S=sUp(c.D,c.S,rr,g); n.due=now+ivlc(n.S,r)*DAY;
+  return n;
+}
+function previewAll(c,now){
+  const p=[1,2,3,4].map(g=>preview(c,g,now));
+  // 「あやしい ≤ 覚えてた < 余裕」の順に間隔をそろえる
+  if(p[1].state==='review'&&p[2].state==='review'&&p[1].due>p[2].due)p[1].due=p[2].due;
+  if(p[3].state==='review'&&p[2].state==='review'&&p[3].due<=p[2].due)p[3].due=p[2].due+DAY;
+  return p;
+}
+function fmtIvl(ms){
+  const m=ms/MIN; if(m<60)return Math.max(1,Math.round(m))+'分';
+  const h=m/60; if(h<22)return Math.round(h)+'時間';
+  const d=h/24; if(d<31)return Math.round(d)+'日';
+  if(d<365)return (d/30).toFixed(1).replace('.0','')+'か月';
+  return (d/365).toFixed(1).replace('.0','')+'年';
+}
+
+/* ========== 保存 ========== */
+const KEY='wasurena.v1';
+const DEF=()=>({aiQueue:[],aiReady:[],cards:[],decks:['英単語'],set:{ret:90,newPerDay:20,restEvery:10,typing:false,reviewCap:150,autoSpeak:false,k:1},days:{},deck:'すべて',log:[],recalls:[]});
+let db=DEF();
+function merge(o){const d=DEF();db={...d,...o,set:{...d.set,...(o.set||{})}};['log','recalls','cards'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]})}
+// 保存先は IndexedDB（容量が大きく、ホーム画面アプリでは消されにくい）。使えない時だけ localStorage
+const idb={db:null,
+  open(){return new Promise((res,rej)=>{const r=indexedDB.open('wasurena',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(this.db=r.result);r.onerror=()=>rej(r.error)})},
+  get(k){return new Promise((res,rej)=>{const q=this.db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
+  put(k,v){return new Promise((res,rej)=>{const tx=this.db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})}};
+let useIDB=false, saveT=null;
+async function loadDB(){
+  let a=null,b=null;
+  try{await idb.open();useIDB=true;a=await idb.get('db')}catch(e){useIDB=false}
+  try{const t=localStorage.getItem(KEY);if(t)b=JSON.parse(t)}catch(e){}
+  const pick=a&&b?((b.savedAt||0)>(a.savedAt||0)?b:a):(a||b); // 一時的に localStorage へ逃がした新しい方を使う
+  if(pick)merge(pick);
+  if(useIDB&&b){try{await idb.put('db',db);localStorage.removeItem(KEY)}catch(e){}}
+}
+function save(){db.savedAt=Date.now();clearTimeout(saveT);saveT=setTimeout(flush,150)}
+function flush(){
+  clearTimeout(saveT);saveT=null;
+  const ls=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('保存できませんでした。容量がいっぱいかもしれません',5000)}};
+  if(useIDB)idb.put('db',db).catch(ls); else ls();
+}
+addEventListener('pagehide',()=>{if(saveT)flush()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveT)flush()});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const todayKey=(t=Date.now())=>{const d=new Date(t-4*3600e3);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}; // 朝4時で日付が変わる
+function dayStart(t=Date.now()){const d=new Date(t-4*3600e3);d.setHours(0,0,0,0);return d.getTime()+4*3600e3}
+
+/* ========== 共通 ========== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(msg,ms=2600){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',ms)}
+const inDeck=c=>db.deck==='すべて'||c.deck===db.deck;
+function addCard(front,back,deck,rev,img,bimg){
+  front=String(front||'').trim();back=String(back||'').trim(); if((!front&&!img)||(!back&&!bimg))return 0;
+  if(!db.decks.includes(deck))db.decks.push(deck);
+  const mk=(f,b,fi,bi)=>({id:uid(),deck,front:f,back:b,img:fi||null,bimg:bi||null,state:'new',S:0,D:0,due:0,last:0,reps:0,lapses:0,created:Date.now()});
+  db.cards.push(mk(front,back,img,bimg)); let n=1;
+  if(rev){const r=mk(back,front,bimg,img);r.notBefore=Date.now()+DAY;db.cards.push(r);n++} // 逆向きは翌日から（答えが見えてしまうのを防ぐ）
+  return n;
+}
+function speak(text){
+  if(!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang=/^[\x00-\x7F]+$/.test(text)?'en-US':'ja-JP'; u.rate=.95;
+  speechSynthesis.speak(u);
+}
+
+/* ========== 画面切り替え ========== */
+let view='home';
+function show(v){
+  if(v!=='study')stopVoice();
+  view=v;
+  ['home','study','add','list','set','recall','insight'].forEach(k=>$('v-'+k).classList.toggle('hidden',k!==v));
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  const full=['study','recall','insight'].includes(v);
+  document.querySelector('nav.tabs').classList.toggle('hidden',full); document.body.classList.toggle('studying',full);
+  if(v==='home')renderHome(); if(v==='add')renderAdd(); if(v==='list')renderList(); if(v==='set')renderSet(); if(v==='insight'){renderInsight();renderWeak()}
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+
+/* ========== ホーム ========== */
+function newLeftToday(){const k=todayKey();return Math.max(0,db.set.newPerDay-((db.days[k]&&db.days[k].newDone)||0))}
+function renderHome(){
+  const decks=['すべて',...db.decks];
+  $('deckChips').innerHTML=decks.map(d=>`<button class="chip ${d===db.deck?'on':''}" data-d="${esc(d)}">${esc(d)}</button>`).join('');
+  $('deckChips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{db.deck=b.dataset.d;save();renderHome()});
+  const now=Date.now(), cs=db.cards.filter(inDeck);
+  const due=cs.filter(c=>c.state!=='new'&&c.due<=now).length;
+  const nw=newToday();
+  $('dueCount').textContent=due+nw;
+  const nextDue=cs.filter(c=>c.state!=='new'&&c.due>now).sort((a,b)=>a.due-b.due)[0];
+  $('dueDetail').innerHTML=due+nw?`約${Math.max(1,Math.round(due*.13+nw*.3))}分 ・ 復習 ${due}枚 ・ 新しく ${nw}枚`+(due>db.set.reviewCap?'<br>復習が溜まっているので、今日は新しいカードをお休みします':''):(nextDue?`次の復習は ${fmtIvl(nextDue.due-now)}後`:'カードを追加するとここに出ます');
+  $('startBtn').disabled=due+nw===0;
+  $('startBtn').textContent=due+nw?'はじめる':'今日はおしまい 🌱';
+  $('v-home').classList.toggle('empty',db.cards.length===0);
+  $('stTotal').textContent=cs.length;
+  const rs=cs.map(c=>retention(c,now)).filter(x=>x!=null);
+  $('stRet').textContent=rs.length?Math.round(rs.reduce((a,b)=>a+b,0)/rs.length*100)+'%':'–';
+  // 連続日数
+  let s=0,t=Date.now(); if(!db.days[todayKey(t)]?.reviews)t-=DAY;
+  while(db.days[todayKey(t)]?.reviews){s++;t-=DAY}
+  $('stStreak').textContent=s;
+  // 7日予定
+  const ds=dayStart(now), counts=[0,0,0,0,0,0,0];
+  cs.forEach(c=>{if(c.state==='new')return;const i=Math.max(0,Math.floor((c.due-ds)/DAY));if(i<7)counts[i]++});
+  const mx=Math.max(1,...counts), wd='日月火水木金土';
+  $('forecast').innerHTML=counts.map((n,i)=>`<div><span>${n}</span><i style="height:${n/mx*64}px"></i><span>${i===0?'今日':wd[new Date(ds+i*DAY+DAY/2).getDay()]}</span></div>`).join('');
+  $('emptyHelp').classList.toggle('hidden',db.cards.length>0);
+  const lastR=[...db.recalls].reverse().find(r=>r.deck===db.deck);
+  $('recallHint').textContent=lastR?`前回の白紙テスト：${lastR.hit} / ${lastR.total}（${fmtIvl(Date.now()-lastR.t)}前）`:'本を閉じて、覚えていることを全部書き出すテストです。';
+  const tk=db.days[todayKey()]; $('hdrInfo').innerHTML=tk?.reviews?`今日 <b>${tk.reviews}</b> 回`:'';
+  const d=new Date(), h=d.getHours();
+  document.documentElement.dataset.time=h>=18||h<4?'night':h>=11?'noon':'morning';
+  $('hi').textContent=`${h>=18||h<4?'こんばんは':h>=11?'こんにちは':'おはようございます'}　${d.getMonth()+1}月${d.getDate()}日（${'日月火水木金土'[d.getDay()]}）`;
+  $('heroTitle').innerHTML=!db.cards.length?'覚えたいことを、<br>入れてみよう。':due+nw?'忘れかける前に、<br>思い出そう。':'今日はここまで。<br>また明日。';
+  renderReady();
+}
+$('startBtn').onclick=startStudy;
+$('loadSample').onclick=()=>{
+  const words=[['abandon','捨てる、断念する'],['acquire','手に入れる、習得する'],['deadline','締め切り'],['postpone','延期する'],['reimburse','払い戻す'],['inventory','在庫'],['itinerary','旅程'],['negotiate','交渉する'],['revenue','収益'],['subsidiary','子会社'],['comply','従う'],['estimate','見積もり'],['facility','施設'],['implement','実行する'],['mandatory','義務の、必須の'],['outstanding','未払いの、際立った'],['proficient','熟達した'],['quarterly','四半期ごとの'],['tentative','仮の'],['venue','会場']];
+  if(!db.decks.includes('英単語'))db.decks.push('英単語');
+  words.forEach(([f,b])=>addCard(f,b,'英単語',false)); save(); renderHome(); toast('20語を入れました');
+};
+
+/* ========== 学習 ========== */
+let S0=null; // セッション状態
+function backlog(now=Date.now()){return db.cards.filter(inDeck).filter(c=>c.state!=='new'&&c.due<=now).length}
+function newAvailable(now=Date.now()){return db.cards.filter(inDeck).filter(c=>c.state==='new'&&!(c.notBefore>now))}
+function newToday(){return backlog()>db.set.reviewCap?0:Math.min(newAvailable().length,newLeftToday())}
+function startStudy(){
+  const now=Date.now(), cs=db.cards.filter(inDeck);
+  const newQ=newAvailable(now).sort((a,b)=>a.created-b.created).slice(0,newToday()).map(c=>c.id);
+  S0={newQ,done:0,start:now,cur:null,undo:[],sinceRest:0,warned90:false,typed:''};
+  S0.total=cs.filter(c=>c.state!=='new'&&c.due<=now).length+newQ.length;
+  show('study'); $('studyDone').classList.add('hidden'); $('studyBody').classList.remove('hidden');
+  clearInterval(S0.tick); S0.tick=setInterval(tickTimer,1000); tickTimer();
+  nextCard();
+}
+function tickTimer(){
+  if(!S0)return; const s=Math.floor((Date.now()-S0.start)/1000);
+  $('timer').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  if(s>=90*60&&!S0.warned90){S0.warned90=true;toast('90分たちました。20分、スマホを見ずに休むと今日の分がまとめて定着します',6000)}
+}
+function pickNext(){
+  const now=Date.now(), cs=db.cards.filter(inDeck);
+  const due=cs.filter(c=>c.state!=='new'&&c.due<=now).sort((a,b)=>a.due-b.due);
+  // 新しいカードは復習3枚につき1枚まぜる
+  if(S0.newQ.length&&(!due.length||S0.done%4===3)){const id=S0.newQ.shift();return db.cards.find(c=>c.id===id)}
+  if(due.length)return due[0];
+  const soon=cs.filter(c=>c.state==='learning'&&c.due<=now+LEARN_AHEAD).sort((a,b)=>a.due-b.due);
+  return soon[0]||null;
+}
+function remaining(){
+  const now=Date.now(), cs=db.cards.filter(inDeck);
+  return cs.filter(c=>c.state!=='new'&&(c.due<=now||(c.state==='learning'&&c.due<=now+LEARN_AHEAD))).length+S0.newQ.length;
+}
+function nextCard(){
+  const c=pickNext(); S0.cur=c;
+  if(!c){finishStudy();return}
+  renderCard(c);
+}
+function renderCard(c){
+  stopVoice();
+  $('undoBtn').classList.toggle('hidden',!S0.undo.length);
+  const left=remaining()+(c.state==='new'?1:0); // 出題中の新カードは列から抜けている
+  const tot=Math.max(S0.total,S0.done+left);
+  $('progBar').style.width=(S0.done/tot*100)+'%';
+  $('progText').textContent=`残り ${left}`;
+  const q=$('qText'); q.textContent=c.front; q.className='q'+(isLong(c.front)?' long':'')+(c.front.length>140?' xlong':'');
+  setImg('qImg',c.img); setImg('aImg',null);
+  $('aText').classList.add('hidden'); $('judge').classList.add('hidden');
+  $('cardMeta').textContent=c.state==='new'?'はじめて':c.state==='learning'?'覚えなおし中':`${c.reps}回目`;
+  $('askArea').classList.remove('hidden'); $('gradeArea').classList.add('hidden');
+  const ti=$('typeIn'); ti.value=''; ti.classList.toggle('hidden',!db.set.typing);
+  if(db.set.typing)setTimeout(()=>ti.focus(),30);
+  if(voiceMode())voiceAsk(c); else if(db.set.autoSpeak)speak(c.front);
+}
+const isLong=t=>t.length>40||t.includes('\n');
+function setImg(id,src){const el=$(id);if(src){el.src=src;el.classList.remove('hidden')}else{el.removeAttribute('src');el.classList.add('hidden')}}
+function norm(s){return s.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-96)).replace(/[\s。．.、,，!！?？・'"「」（）()〜~\-]/g,'')}
+const stem=s=>s.replace(/(する|の|な|に|だ|である)$/,'');
+function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+// 'ok' 正解 / 'close' おしい（1文字ちがい・言い回しちがい） / 'ng' / null 入力なし
+function judgeAnswer(typed,back){
+  const t=norm(typed); if(!t)return null;
+  if(isLong(back))return 'self'; // 長い答えは自動で判定せず、見比べて自分で採点
+  const alts=[norm(back),...back.split(/[、,，/／;；]/).map(norm)].filter(Boolean);
+  if(alts.some(a=>a===t||stem(a)===stem(t)))return 'ok';
+  if(alts.some(a=>(a.length>=4&&lev(a,t)<=1)||(stem(t).length>=2&&a.includes(stem(t)))))return 'close';
+  return 'ng';
+}
+function reveal(){
+  const c=S0.cur; if(!c)return;
+  stopVoice(); // 聞き取り中に手で開いた時、古い聞き取りが答えを二重に読まないように
+  const now=Date.now();
+  $('aText').textContent=c.back; $('aText').className='a'+(isLong(c.back)?' long':''); setImg('aImg',c.bimg);
+  $('askArea').classList.add('hidden'); $('gradeArea').classList.remove('hidden'); $('curveBox').open=!!db.set.showCurve;
+  const typed=$('typeIn').value, res=judgeAnswer(typed,c.back);
+  const j=$('judge');
+  if(res===null){j.classList.add('hidden')}
+  else{j.classList.remove('hidden');j.className='judge '+res;j.textContent=res==='self'?`あなたの答え：${typed}（見比べて採点してください）`:res==='ok'?'✓ 正解':res==='close'?`△ おしい：${typed}（覚えていたなら「覚えてた」でOK）`:`✗ あなたの答え：${typed}`}
+  const p=previewAll(c,now);
+  document.querySelectorAll('#grades button').forEach((b,i)=>{
+    b.querySelector('small').textContent=fmtIvl(p[i].due-now)+'後';
+    b.classList.toggle('sug',res==='ok'&&i===2);
+  });
+  const r=retention(c,now);
+  $('retNow').innerHTML=r==null?'はじめてのカード':`いまの記憶率 <b>${Math.round(r*100)}%</b>`;
+  $('nextInfo').textContent=p[2].state==='review'?`次は${fmtIvl(p[2].due-now)}後`:'';
+  drawCurve(c,p[2],now);
+  if(voiceMode()||voiceOnce){voiceOnce=false;voiceAnswer(c,res)}
+}
+function drawCurve(c,good,now){
+  const target=db.set.ret/100;
+  const goodDays=good.state==='review'?(good.due-now)/DAY:1;
+  const pastDays=c.last?(now-c.last)/DAY:0;
+  const span=Math.max(7,pastDays+goodDays*1.6);
+  const X0=36,X1=314,Y0=10,Y1=106, x=d=>X0+(d/span)*(X1-X0), y=r=>Y1-(r-.4)/.6*(Y1-Y0);
+  let h='';
+  [1,.8,.6,.4].forEach(v=>{h+=`<line x1="${X0}" x2="${X1}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="2" y="${y(v)+4}" font-size="11" fill="var(--sub)">${v*100}%</text>`});
+  h+=`<line x1="${X0}" x2="${X1}" y1="${y(target)}" y2="${y(target)}" stroke="var(--again)" stroke-dasharray="3 3"/>`;
+  const path=(from,S,d0,d1)=>{let s='';for(let i=0;i<=40;i++){const d=d0+(d1-d0)*i/40, rr=Math.max(.4,Rc(d-from,S));s+=(i?'L':'M')+x(d).toFixed(1)+' '+y(rr).toFixed(1)}return s};
+  if(c.last&&c.S){h+=`<path d="${path(0,c.S,0,span)}" fill="none" stroke="var(--sub)" stroke-width="2" stroke-dasharray="4 3" opacity=".7"/>`}
+  const gS=good.S||c.S||1;
+  h+=`<path d="${path(pastDays,gS,pastDays,span)}" fill="none" stroke="var(--good)" stroke-width="2.5"/>`;
+  const rNow=c.last?Rc(pastDays,c.S):1;
+  h+=`<line x1="${x(pastDays)}" x2="${x(pastDays)}" y1="${y(rNow)}" y2="${y(1)}" stroke="var(--good)" stroke-width="1.5" opacity=".6"/>`;
+  h+=`<circle cx="${x(pastDays)}" cy="${y(rNow)}" r="4" fill="var(--ink)"/><text class="lb" x="${x(pastDays)+(pastDays?-7:7)}" y="${y(rNow)+(pastDays?-8:16)}" text-anchor="${pastDays?'end':'start'}" font-size="12" fill="var(--ink)">いま</text>`;
+  if(good.state==='review'){const dx=x(pastDays+goodDays);h+=`<circle cx="${dx}" cy="${y(target)}" r="3.5" fill="var(--good)"/><text class="lb" x="${dx}" y="${y(target)+16}" text-anchor="${dx>X1-30?'end':'middle'}" font-size="12" fill="var(--ok)">次の復習</text>`}
+  h+=`<text x="${X0}" y="124" font-size="11" fill="var(--sub)">${c.last?'前回':'今日'}</text><text x="${X1}" y="124" font-size="11" fill="var(--sub)" text-anchor="end">${Math.round(span)}日後</text>`;
+  $('curve').innerHTML=h;
+}
+function grade(g){
+  const c=S0?.cur; if(!c||$('gradeArea').classList.contains('hidden'))return;
+  stopVoice(); // 読み上げ中にボタンで採点 → 休憩に入っても古い続きが聞き取りを始めない
+  const now=Date.now(), p=previewAll(c,now)[g-1];
+  S0.undo.push({before:{...c},wasNew:c.state==='new',newQ:[...S0.newQ],done:S0.done,logLen:db.log.length});
+  db.log.push({t:now,id:c.id,g,st:c.state,e:c.last?(now-c.last)/DAY:0,S:c.S}); // 忘れ方の分析用
+  if(db.log.length>20000)db.log.splice(0,db.log.length-20000);
+  const k=todayKey(); db.days[k]=db.days[k]||{reviews:0,newDone:0};
+  db.days[k].reviews++; if(c.state==='new')db.days[k].newDone++;
+  Object.assign(c,p); save();
+  S0.done++; S0.sinceRest++;
+  if(db.set.restEvery>0&&S0.sinceRest>=db.set.restEvery&&remaining()>0){S0.sinceRest=0;rest(nextCard)}
+  else nextCard();
+}
+function undo(){
+  if($('studyBody').classList.contains('hidden')||$('restOv').classList.contains('on'))return;
+  const u=S0?.undo.pop(); if(!u){toast('戻せるものがありません');return}
+  const c=db.cards.find(x=>x.id===u.before.id); Object.assign(c,u.before);
+  const k=todayKey(); if(db.days[k]){db.days[k].reviews--;if(u.wasNew)db.days[k].newDone--}
+  S0.newQ=u.newQ; S0.done=u.done; db.log.length=Math.min(db.log.length,u.logLen); save();
+  S0.newQ=S0.newQ.filter(id=>id!==c.id); S0.sinceRest=Math.max(0,S0.sinceRest-1); S0.cur=c; renderCard(c); toast('1つ戻しました');
+}
+let restTimer=null;
+function rest(after){
+  stopVoice(); if(voiceMode())say('10秒、目を閉じて休みましょう');
+  const ov=$('restOv'); ov.classList.add('on'); let t=10;
+  const upd=()=>{$('ringNum').textContent=t;$('ringArc').style.strokeDashoffset=440*(1-t/10)};
+  $('ringArc').style.transition='none'; upd(); requestAnimationFrame(()=>$('ringArc').style.transition='stroke-dashoffset 1s linear');
+  const end=()=>{clearInterval(restTimer);restTimer=null;ov.classList.remove('on');after()};
+  $('skipRest').onclick=end; rest.end=end;
+  restTimer=setInterval(()=>{t--;upd();if(t<=0){end();try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}},1000);
+}
+function finishStudy(){
+  clearInterval(S0.tick); stopVoice(); if(voiceMode())say('今日の分はおしまいです。おつかれさまでした');
+  $('studyBody').classList.add('hidden'); $('studyDone').classList.remove('hidden');
+  $('progBar').style.width='100%'; $('progText').textContent='';
+  const now=Date.now(), cs=db.cards.filter(inDeck);
+  const nextDue=cs.filter(c=>c.state!=='new'&&c.due>now).sort((a,b)=>a.due-b.due)[0];
+  const mins=Math.round((now-S0.start)/MIN);
+  autoBackup();
+  $('doneText').innerHTML=`${S0.done}枚・${mins}分でした。`+(nextDue?`<br>次のカードは ${fmtIvl(nextDue.due-now)}後 に出てきます。`:'');
+}
+$('revealBtn').onclick=reveal;
+const isEnter=e=>e.key==='Enter'&&!e.isComposing&&e.keyCode!==229;
+$('typeIn').addEventListener('keydown',e=>{if(isEnter(e)){e.preventDefault();e.stopPropagation();reveal()}});
+document.querySelectorAll('#grades button').forEach(b=>b.onclick=()=>grade(+b.dataset.g));
+$('curveBox').ontoggle=()=>{if(db.set.showCurve!==$('curveBox').open){db.set.showCurve=$('curveBox').open;save()}};
+$('undoBtn').onclick=undo;
+$('speakBtn').onclick=()=>S0?.cur&&speak(S0.cur.front);
+$('quitStudy').onclick=()=>{clearInterval(S0?.tick);if(restTimer){clearInterval(restTimer);$('restOv').classList.remove('on')}show('home')};
+$('backHome').onclick=()=>show('home');
+document.addEventListener('keydown',e=>{
+  if(view!=='study'||e.isComposing||e.keyCode===229||e.target===$('typeIn'))return;
+  if($('restOv').classList.contains('on')){if(e.key==='Escape'||e.key===' '){e.preventDefault();rest.end()}return}
+  const typing=document.activeElement===$('typeIn');
+  if((e.key==='z'||e.key==='Z')&&!e.metaKey&&!e.ctrlKey){undo();return}
+  if(!$('askArea').classList.contains('hidden')){
+    if(e.key===' '&&!typing){e.preventDefault();reveal()}
+    return;
+  }
+  if(['1','2','3','4'].includes(e.key)){e.preventDefault();grade(+e.key)}
+  else if(e.key===' '||e.key==='Enter'){e.preventDefault();const s=document.querySelector('#grades .sug');if(s)grade(+s.dataset.g)}
+});
+
+/* ========== 声で答える（案4） ========== */
+// Mac は使わない。聞き取りは iPhone の機能（Apple のサーバーを使うことがあり、圏外では止まることがある）
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null, voiceOnce=false, srBroken=!SR, vgen=0, sayTok=0, lastTap=0; // vgen: stopVoice で増やし、古い読み上げ・聞き取りの続きを捨てる // srBroken: この端末・開き方では聞き取りが使えないと分かった
+const voiceMode=()=>!!db.set.voice; // 聞き取りが使えなくても、読み上げ＋キーボードのマイクで続ける
+const langOf=t=>/[A-Za-z]/.test(t)&&/^[\x00-\x7F]+$/.test(t)?'en-US':'ja-JP'; // 数字だけ（年号など）は日本語で
+function say(text,then){
+  if(!('speechSynthesis' in window)){then&&then();return}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text); u.lang=langOf(text); u.rate=.95;
+  const g=vgen, tok=++sayTok;
+  let done=false; const fin=()=>{if(done)return;done=true;clearTimeout(t);if(g===vgen&&tok===sayTok)then&&then()};
+  const t=setTimeout(fin,2000+text.length*200); // 読み上げの終わりが届かない端末でも止まらない
+  u.onend=fin; u.onerror=fin; speechSynthesis.speak(u);
+}
+function note(text){const n=$('voiceNote');if(!text){n.classList.add('hidden');return}n.querySelector('span').textContent=text;n.classList.remove('hidden')}
+function stopVoice(){vgen++;if(rec){const r=rec;rec=null;try{r.abort()}catch(e){}}if('speechSynthesis' in window)speechSynthesis.cancel();setMic(false);note('')}
+function setMic(on){$('micBtn').classList.toggle('on',on);$('micBtn').querySelector('span').textContent=on?'聞いています…':'声で答える'}
+function listen(lang,onText,onFail,interim){
+  if(rec){const r=rec;rec=null;try{r.abort()}catch(e){}}
+  if(!SR){onFail&&onFail('none');return}
+  const g=vgen, ok=()=>g===vgen;
+  const r=new SR(); rec=r; r.lang=lang; r.interimResults=true; r.maxAlternatives=3; r.continuous=false;
+  let got=false, err='';
+  r.onresult=e=>{const res=e.results[e.results.length-1];interim&&interim(res[0].transcript);
+    if(res.isFinal&&!got&&ok()){got=true;onText([...res].map(a=>a.transcript.trim()).filter(Boolean))}};
+  r.onerror=e=>{err=e.error};
+  r.onend=()=>{if(rec===r)rec=null;if(!got&&err!=='aborted'&&ok()){
+    if(err==='service-not-allowed'||err==='audio-capture'){srBroken=true;keyboardFallback();onFail&&onFail('denied')}
+    else if(err==='not-allowed'){if(Date.now()-lastTap<4000)toast('マイクが許可されていません。iPhone の設定 → Safari → マイク で許可してください',6000);else tapToTalk();onFail&&onFail('denied')}
+    else onFail&&onFail(err||'silence')}};
+  try{r.start()}catch(e){rec=null;tapToTalk();onFail&&onFail('start')}
+}
+function keyboardFallback(){ // 聞き取りが使えない時は、キーボードのマイク（音声入力）で答える
+  note(''); setMic(false); const ti=$('typeIn'); ti.classList.remove('hidden'); ti.focus();
+  toast('この開き方では声の聞き取りが使えません。キーボードのマイクのボタンで話して Enter してください',6000);
+}
+function tapToTalk(){note('');setMic(false);toast('マイクのボタンを押してから話してください',4000)}
+const canVoice=c=>!!(c.front&&c.back); // 画像だけのカードは声では出さない
+const sayable=t=>isLong(t)?t.split(/\n|。/)[0].slice(0,60):t;
+function voiceAsk(c){
+  note('');
+  if(!canVoice(c))return;
+  if(srBroken){say(sayable(c.front),()=>{if(S0?.cur===c){const ti=$('typeIn');ti.classList.remove('hidden');ti.focus()}});return}
+  say(sayable(c.front),()=>{if(S0?.cur===c&&view==='study'&&!$('askArea').classList.contains('hidden'))listenAnswer(c,0)});
+}
+function listenAnswer(c,tries){
+  setMic(true); note('答えを言ってください');
+  listen(langOf(c.back),alts=>{
+    setMic(false); note(''); if(S0?.cur!==c)return;
+    $('typeIn').value=alts.find(a=>judgeAnswer(a,c.back)==='ok')||alts[0]||'';
+    voiceOnce=true; reveal();
+  },why=>{
+    const once=voiceOnce; voiceOnce=false; // 1回だけの声の答えが失敗したら、声のモードを残さない
+    setMic(false); note(''); if(S0?.cur!==c||$('askArea').classList.contains('hidden'))return;
+    if(why==='denied'||why==='start'||why==='none'||!voiceMode())return;
+    if(tries<1)listenAnswer(c,tries+1); else{voiceOnce=voiceMode()||once;reveal()} // 黙ったままなら答えを見せる
+  },t=>{$('typeIn').classList.remove('hidden');$('typeIn').value=t});
+}
+function gradeFromSpeech(t,res){
+  t=t.replace(/\s/g,'');
+  if(/(ない|なかった|なく|ません|じゃな|いいえ|いや)/.test(t)){ // 打ち消しは良い評価にしない（「覚えてない」「余裕ない」）
+    if(/忘れ|わすれ/.test(t))return null;
+    return /余裕|よゆう|簡単|かんたん|楽勝/.test(t)?2:1; // 「余裕じゃない」はあやしい
+  }
+  if(/忘れ|わすれ|ワスレ|だめ|ダメ|わからな|分からな|知らな/.test(t))return 1;
+  if(/あやし|怪し|アヤシ|微妙|びみょう|ギリ|ぎり/.test(t))return 2;
+  if(/余裕|よゆう|ヨユウ|簡単|かんたん|楽勝/.test(t))return 4;
+  if(/覚えて|おぼえて|オボエテ|覚えた|おぼえた|できた|出来た/.test(t))return 3;
+  if(/次|つぎ|ツギ|はい|オッケー|ok|OK|いい/.test(t))return res==='ok'?3:null;
+  return null;
+}
+function voiceAnswer(c,res){
+  if(!canVoice(c))return;
+  const lead=res==='ok'?'正解。':res==='close'?'おしい。答えは、':'答えは、';
+  if(srBroken){say(lead+sayable(c.back));return}
+  say(lead+sayable(c.back),()=>{if(S0?.cur===c&&view==='study')listenGrade(c,res,0)});
+}
+function listenGrade(c,res,tries){
+  note('「覚えてた」「忘れた」などと言ってください');
+  listen('ja-JP',alts=>{
+    if(S0?.cur!==c)return; note('');
+    const g=alts.map(a=>gradeFromSpeech(a,res)).find(Boolean);
+    if(g){grade(g);return}
+    if(tries<1)say('もう一度どうぞ',()=>listenGrade(c,res,tries+1)); else note('');
+  },why=>{
+    if(S0?.cur!==c)return; note('');
+    if(tries<1&&why!=='denied'&&why!=='start'&&why!=='none')listenGrade(c,res,tries+1);
+  });
+}
+$('micBtn').onclick=()=>{
+  const c=S0?.cur; if(!c)return;
+  if(rec){stopVoice();return}
+  if(!SR||srBroken){keyboardFallback();return}
+  lastTap=Date.now(); voiceOnce=true; speechSynthesis&&speechSynthesis.cancel(); listenAnswer(c,1);
+};
+
+/* ========== 追加 ========== */
+function renderAdd(){
+  $('addDeck').innerHTML=db.decks.map(d=>`<option ${d===(db.deck==='すべて'?db.decks[0]:db.deck)?'selected':''}>${esc(d)}</option>`).join('');
+  setTimeout(()=>$('addFront').focus(),30);
+}
+$('newDeck').onclick=()=>{const n=prompt('新しいデッキの名前');if(!n||!n.trim())return;if(!db.decks.includes(n.trim()))db.decks.push(n.trim());save();db.deck=n.trim();renderAdd()};
+function resizeImage(file,max,q){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);const g2=cv.getContext('2d');g2.fillStyle='#fff';g2.fillRect(0,0,cv.width,cv.height);g2.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(img.src);res(cv.toDataURL('image/jpeg',q))};img.onerror=()=>rej(new Error('img'));img.src=URL.createObjectURL(file)})}
+const picks={pickF:null,pickB:null};
+function setPick(id,src){picks[id]=src;const w=$(id),im=w.querySelector('img'),x=w.querySelector('.x');if(src){im.src=src;im.classList.remove('hidden');x.classList.remove('hidden')}else{im.classList.add('hidden');x.classList.add('hidden')}}
+['pickF','pickB'].forEach(id=>{const w=$(id);
+  w.querySelector('input').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{setPick(id,await resizeImage(f,1024,.75))}catch(err){toast('画像を読めませんでした')}};
+  w.querySelector('.x').onclick=()=>setPick(id,null)});
+function doAdd(){
+  const n=addCard($('addFront').value,$('addBack').value,$('addDeck').value,$('addRev').checked,picks.pickF,picks.pickB);
+  if(!n){$('addMsg').textContent='表と裏の両方を入れてください（文字か画像）';return}
+  save(); $('addMsg').textContent=`「${($('addFront').value.trim()||'画像').slice(0,30)}」を追加しました（${n}枚）`;
+  $('addFront').value='';$('addBack').value='';setPick('pickF',null);setPick('pickB',null);$('addFront').focus();
+}
+$('addBtn').onclick=doAdd;
+$('addFront').addEventListener('keydown',e=>{if(isEnter(e)&&!e.shiftKey){e.preventDefault();$('addBack').focus()}});
+$('addBack').addEventListener('keydown',e=>{if(isEnter(e)&&!e.shiftKey){e.preventDefault();doAdd()}});
+$('bulkBtn').onclick=()=>{
+  let n=0,skip=0;
+  $('bulk').value.split(/\r?\n/).forEach(line=>{
+    if(!line.trim())return;
+    const t=line.indexOf('\t');
+    const m=t>=0?[line.slice(0,t),line.slice(t+1)]:line.match(/^(.*?)(?:：| - |,|，|:(?!\/\/))(.*)$/)?.slice(1);
+    if(!m||!m[0].trim()||!m[1].trim()){skip++;return}
+    n+=addCard(m[0],m[1],$('addDeck').value,$('addRev').checked);
+  });
+  save(); $('bulk').value=''; toast(`${n}枚を追加しました`+(skip?`（区切りが無い ${skip}行はとばしました）`:''));
+};
+
+/* ========== 一覧 ========== */
+function renderList(){
+  const q=norm($('search').value||''), now=Date.now();
+  const cs=db.cards.filter(inDeck).filter(c=>!q||norm(c.front+c.back).includes(q));
+  $('listCount').textContent=`${cs.length}枚`+(db.deck!=='すべて'?`（${db.deck}）`:'');
+  $('list').innerHTML=cs.slice(0,300).map(c=>{
+    const r=retention(c,now);
+    const col=r==null?'var(--line)':r>.85?'var(--good)':r>.7?'var(--hard)':'var(--again)';
+    const nx=c.state==='new'?'<span class="tag">未学習</span>':c.due<=now?'今日':fmtIvl(c.due-now)+'後';
+    return `<div class="item" data-ed="${c.id}">${c.img?`<img class="thumb" src="${c.img}" alt="">`:''}<div class="grow"><div class="t">${esc(c.front.slice(0,80))}</div><div class="s">${esc(c.back.slice(0,80))}</div></div>
+      <div style="text-align:right;font-size:12px;color:var(--sub);flex:none">${r==null?'':`<div class="meter"><i style="width:${r*100}%;background:${col}"></i></div>`+Math.round(r*100)+'% ・ '}${nx}</div></div>`}).join('');
+  $('list').querySelectorAll('[data-ed]').forEach(r=>r.onclick=()=>openEdit(r.dataset.ed));
+}
+function delCard(id){
+  const c=db.cards.find(x=>x.id===id); if(!c||!confirm(`「${c.front.slice(0,30)}」を削除しますか？`))return false;
+  db.cards=db.cards.filter(x=>x.id!==id); save(); if(view==='list')renderList(); return true;
+}
+let editId=null, editAfter=null;
+function openEdit(id,after){const c=db.cards.find(x=>x.id===id);if(!c)return;editId=id;editAfter=after||null;$('edFront').value=c.front;$('edBack').value=c.back;$('editModal').classList.add('on')}
+function closeEdit(){$('editModal').classList.remove('on');editId=null}
+$('edCancel').onclick=closeEdit;
+$('editModal').onclick=e=>{if(e.target===$('editModal'))closeEdit()};
+$('edSave').onclick=()=>{const c=db.cards.find(x=>x.id===editId);const f=$('edFront').value.trim(),b=$('edBack').value.trim();
+  if((!f&&!c.img)||(!b&&!c.bimg)){toast('表と裏を入れてください');return}
+  c.front=f;c.back=b;save();closeEdit();toast('保存しました');if(view==='list')renderList();if(editAfter)editAfter()};
+$('edDel').onclick=()=>{const id=editId;closeEdit();if(delCard(id)&&editAfter)editAfter()};
+$('search').oninput=renderList;
+
+/* ========== 設定 ========== */
+function renderSet(){
+  renderGh();
+  renderBackupState();
+  $('setRet').value=db.set.ret; $('retVal').textContent=db.set.ret+'%';
+  $('setNew').value=db.set.newPerDay; $('setCap').value=db.set.reviewCap; $('setRest').value=db.set.restEvery;
+  $('setType').checked=db.set.typing; $('setAutoSpeak').checked=db.set.autoSpeak; $('setVoice').checked=!!db.set.voice;
+  $('voiceSupport').textContent=!SR||srBroken?'この開き方では声の聞き取りが使えません。問題は読み上げ、答えはキーボードのマイク（音声入力）で話します':'聞き取りは iPhone の機能を使います（Mac は使いません。圏外では止まることがあります）。最初は「声で答える」ボタンを押すとマイクの許可が出ます';
+}
+$('setRet').oninput=e=>{db.set.ret=+e.target.value;$('retVal').textContent=db.set.ret+'%';save()};
+$('setNew').onchange=e=>{db.set.newPerDay=clamp(parseInt(e.target.value)||0,0,999);save();renderSet()};
+$('setCap').onchange=e=>{db.set.reviewCap=clamp(parseInt(e.target.value)||0,10,9999);save();renderSet()};
+$('setRest').onchange=e=>{db.set.restEvery=clamp(parseInt(e.target.value)||0,0,99);save();renderSet()};
+$('setType').onchange=e=>{db.set.typing=e.target.checked;save()};
+$('setAutoSpeak').onchange=e=>{db.set.autoSpeak=e.target.checked;save()};
+$('setVoice').onchange=e=>{db.set.voice=e.target.checked;save()};
+/* ========== Mac なしで使う（GitHub の機械で AI・保存） ========== */
+// GitHub Pages から開いた時は、Mac を一切使わない。AI は GitHub Actions（Max の枠）、保存は非公開リポジトリへ
+const CLOUD=/\.github\.io$/.test(location.hostname)||/[?&]cloud\b/.test(location.search); // ?cloud は試験用
+const ghConf=()=>{try{const v=localStorage.getItem('wasurena-gh')||'';const m=/^([\w.-]+\/[\w.-]+):(\S+)$/.exec(v);return m?{repo:m[1],key:m[2]}:null}catch(e){return null}};
+const GH_BRANCH='wasurena-data';
+function ghErr(r){const e=new Error(r.status===401||r.status===403?'GitHub の鍵が使えません。設定で鍵を入れ直してください':r.status===404?'GitHub の置き場が見つかりません。鍵を確かめてください':`GitHub がエラーを返しました（${r.status}）`);e.gh=true;e.status=r.status;return e}
+async function gh(path,o={}){
+  const c=ghConf(); if(!c){const e=new Error('設定で GitHub の鍵を入れてください');e.gh=true;throw e}
+  return fetch('https://api.github.com/repos/'+c.repo+path,{cache:'no-store',...o,headers:{Authorization:'Bearer '+c.key,Accept:'application/vnd.github+json',...(o.body?{'Content-Type':'application/json'}:{}),...(o.headers||{})}}).catch(e=>{e.net=true;throw e});
+}
+async function b64(text){const u=new Uint8Array(await new Blob([text]).arrayBuffer());let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+async function ghGet(file){ // 生のファイル（無ければ null）
+  const r=await gh(`/contents/${file}?ref=${GH_BRANCH}&t=${Date.now()}`,{headers:{Accept:'application/vnd.github.raw+json'}});
+  if(r.status===404)return null; if(!r.ok)throw ghErr(r); return r.text();
+}
+async function ghPut(file,text,msg){
+  let sha; const h=await gh(`/contents/${file}?ref=${GH_BRANCH}&t=${Date.now()}`,{headers:{Accept:'application/vnd.github.object+json'}});
+  if(h.ok)sha=(await h.json()).sha; else if(h.status!==404)throw ghErr(h);
+  const r=await gh(`/contents/${file}`,{method:'PUT',body:JSON.stringify({message:msg,branch:GH_BRANCH,content:await b64(text),...(sha?{sha}:{})})});
+  if(!r.ok)throw ghErr(r);
+}
+async function cloudCards(job){ // 送った印を保存するので、アプリを閉じても次に開いた時に続きを待てる
+  if(!job.sent){
+    const put=await gh(`/contents/wasurena/req/${job.id}.json`,{method:'PUT',body:JSON.stringify({message:'req '+job.id,branch:GH_BRANCH,content:await b64(JSON.stringify({text:job.text,image:job.image,kind:job.kind}))})});
+    if(!put.ok&&put.status!==422)throw ghErr(put); // 422＝送り済み（前回の途中から）
+    const d=await gh('/actions/workflows/wasurena.yml/dispatches',{method:'POST',body:JSON.stringify({ref:'main',inputs:{id:job.id}})});
+    if(!d.ok)throw ghErr(d);
+    job.sent=Date.now(); save(); renderAway();
+  }
+  while(Date.now()-job.sent<15*60e3){
+    const t=await ghGet(`wasurena/res/${job.id}.json`);
+    if(t)return JSON.parse(t);
+    await new Promise(ok=>setTimeout(ok,8000));
+  }
+  return {error:'GitHub で時間がかかりすぎました。もう一度試してください'};
+}
+function renderGh(){
+  $('ghCard').classList.toggle('hidden',!CLOUD); if(!CLOUD)return;
+  const c=ghConf(); $('ghState').innerHTML=c?`鍵：<b>入っています</b>（${esc(c.repo)}）`:'<b>まだ鍵がありません。</b>Mac の「鍵を渡す」ページでコピーして、ここに貼り付けてください';
+}
+$('ghSave').onclick=async()=>{
+  const v=$('ghIn').value.trim(); if(!/^[\w.-]+\/[\w.-]+:\S+$/.test(v)){toast('鍵の形が違います。「鍵を渡す」ページのコピーをそのまま貼ってください',5000);return}
+  try{localStorage.setItem('wasurena-gh',v)}catch(e){toast('この端末に保存できませんでした');return}
+  $('ghIn').value=''; renderGh();
+  try{const r=await gh('');if(!r.ok)throw ghErr(r);toast('鍵を保存しました。GitHub につながりました');pingMac()}
+  catch(e){toast(e.net?'保存しました（いまは GitHub につながりません）':e.message,5000)}
+};
+
+/* ========== バックアップ（案3） ========== */
+// Mac の窓口は、この印の付いた同じサイトからの呼び出しだけを受け付ける
+const api=(path,o={})=>fetch(path,{...o,headers:{'X-Wasurena':'1',...(o.body?{'Content-Type':'application/json'}:{}),...(o.headers||{})}});
+function importData(o){
+  if(!o||!Array.isArray(o.cards))throw new Error('bad');
+  const cards=o.cards.filter(c=>c&&typeof c.front==='string'&&typeof c.back==='string').map(c=>{
+    const n={state:'new',S:0,D:0,due:0,last:0,reps:0,lapses:0,created:Date.now(),deck:'英単語',...c,id:c.id||uid()};
+    if(!['new','learning','review'].includes(n.state)||(n.state!=='new'&&!(n.S>0&&n.D>0&&n.last>0)))Object.assign(n,{state:'new',S:0,D:0,due:0,last:0});
+    return n});
+  if(!cards.length)throw new Error('empty');
+  return ()=>{const keep={aiQueue:db.aiQueue,aiReady:db.aiReady};merge({...o,...keep,cards,set:o.set&&typeof o.set==='object'?o.set:{},days:o.days&&typeof o.days==='object'?o.days:{},deck:'すべて'});
+    db.decks=[...new Set([...(Array.isArray(o.decks)?o.decks.filter(d=>typeof d==='string'):[]),...cards.map(c=>c.deck)])];
+    save();toast('読み込みました');show('home')};
+}
+const forBackup=()=>{const {aiQueue,aiReady,aiErr,...rest}=db;return rest}; // 預かり中の AI 依頼（写真入り）は端末だけに置く
+$('exportBtn').onclick=async()=>{
+  const name='wasurena-'+todayKey()+'.json', blob=new Blob([JSON.stringify(forBackup())],{type:'application/json'});
+  try{const f=new File([blob],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'ワスレナのバックアップ'});db.lastExport=Date.now();save();return}}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click(); db.lastExport=Date.now(); save();
+};
+$('importIn').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  f.text().then(t=>{const apply=importData(JSON.parse(t));
+    if(confirm('このファイルの内容で今のデータを置き換えますか？'))apply()}).catch(()=>toast('読み込めませんでした')).finally(()=>{e.target.value=''});
+};
+async function backupToMac(manual,force){
+  if(!db.cards.length){if(manual)toast('まだカードがありません');return}
+  if(CLOUD)return backupToGh(manual,force);
+  let r,j;
+  try{r=await api('api/backup',{method:'POST',body:JSON.stringify(forBackup()),headers:force?{'X-Force':'1'}:{}});j=await r.json()}
+  catch(e){if(manual)toast('Mac につながりませんでした（Mac がスリープ中か、Tailscale が切れています）',5000);return}
+  if(r.status===409){ // この端末のカードが Mac のバックアップよりずっと少ない
+    if(manual&&confirm(`${j.error}。この端末の ${db.cards.length} 枚で上書きしますか？\n（先に「Mac から戻す」を使うこともできます）`))return backupToMac(true,true);
+    if(!manual)offerRestore(j.have);
+    return;
+  }
+  if(!r.ok){if(manual)toast(j.error||'保存できませんでした',5000);return}
+  db.lastBackup=Date.now(); save(); if(manual)toast(`Mac に保存しました（${j.cards}枚）`);
+  if(view==='set')renderBackupState();
+}
+async function backupToGh(manual,force){
+  try{
+    if(!db.lastBackup&&!force){ // この端末から初めての保存：GitHub に大きいバックアップがあれば上書きしない
+      const t=await ghGet('wasurena/backup.json'); const have=t?(JSON.parse(t).cards||[]).length:0;
+      if(have>=10&&db.cards.length<have*.5){
+        if(manual&&confirm(`GitHub には ${have} 枚のバックアップがあります。この端末の ${db.cards.length} 枚で上書きしますか？\n（先に「GitHub から戻す」を使うこともできます）`))return backupToGh(true,true);
+        if(!manual)offerRestore(have); return}
+    }
+    await ghPut('wasurena/backup.json',JSON.stringify(forBackup()),`backup ${db.cards.length} cards`);
+    db.lastBackup=Date.now(); save(); if(manual)toast(`GitHub に保存しました（${db.cards.length}枚）`);
+    if(view==='set')renderBackupState();
+  }catch(e){if(manual)toast(e.net?'GitHub につながりませんでした（電波を確かめてください）':e.message,5000)}
+}
+let offered=false;
+function offerRestore(have){
+  if(offered)return; offered=true;
+  if(confirm(`${CLOUD?'GitHub':'Mac'} に ${have} 枚のバックアップがあります（この端末は ${db.cards.length} 枚）。この端末に戻しますか？`))$('restoreMac').click();
+}
+async function autoBackup(){
+  // 新しい端末（まだ一度も保存していない）では、先に Mac に大きいバックアップがないか確かめる
+  if(CLOUD){if(db.cards.length&&Date.now()-(db.lastBackup||0)>20*3600e3)backupToGh(false);return}
+  if(!db.lastBackup&&db.cards.length<50){try{const r=await api('api/backup');if(r.ok){const o=await r.json();if(o.cards&&o.cards.length>db.cards.length+5){offerRestore(o.cards.length);return}}}catch(e){}}
+  if(db.cards.length&&Date.now()-(db.lastBackup||0)>20*3600e3)backupToMac(false);
+}
+function renderBackupState(){
+  const t=Math.max(db.lastBackup||0,db.lastExport||0);
+  $('backupState').innerHTML=t?`最後のバックアップ：<b>${fmtIvl(Date.now()-t)}前</b>`:'まだバックアップしていません';
+}
+$('backupNow').onclick=()=>backupToMac(true);
+$('restoreMac').onclick=async()=>{
+  if(CLOUD){try{const t=await ghGet('wasurena/backup.json');if(!t)throw new Error('まだ GitHub にバックアップがありません');
+      const o=JSON.parse(t), apply=importData(o);
+      if(confirm(`GitHub のバックアップ（${o.cards.length}枚）で今のデータを置き換えますか？`))apply();
+    }catch(e){toast(e.net?'GitHub につながりませんでした':e.message&&e.message!=='bad'?e.message:'GitHub から読み込めませんでした',5000)}return}
+  try{const r=await api('api/backup');if(!r.ok)throw new Error((await r.json()).error);
+    const day=r.headers.get('X-Backup-Date')||'', o=await r.json(), apply=importData(o);
+    if(confirm(`Mac の ${day} のバックアップ（${o.cards.length}枚）で今のデータを置き換えますか？`))apply();
+  }catch(e){toast(e.message&&e.message!=='bad'?e.message:'Mac から読み込めませんでした',5000)}
+};
+
+/* ========== AI でカードを作る（案2） ========== */
+let aiKind='vocab', aiImg=null, aiBusy=false, aiFrom=null;
+$('aiKind').querySelectorAll('button').forEach(b=>b.onclick=()=>{aiKind=b.dataset.k;$('aiKind').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
+$('aiPhoto').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{aiImg=await resizeImage(f,1600,.82);const pv=$('aiPhotoPrev');pv.querySelector('img').src=aiImg;pv.querySelector('span').textContent=`写真 ${Math.round(aiImg.length*.75/1024)}KB`;pv.classList.remove('hidden')}catch(err){toast('写真を読めませんでした')}};
+$('aiPhotoClear').onclick=()=>{aiImg=null;$('aiPhotoPrev').classList.add('hidden')};
+$('aiGo').onclick=async()=>{
+  if(aiBusy)return; const text=$('aiText').value.trim();
+  if(!text&&!aiImg){$('aiMsg').textContent='文章を貼り付けるか、写真を選んでください';return}
+  if(CLOUD){
+    if(!ghConf()){$('aiMsg').textContent='先に設定で GitHub の鍵を入れてください';return}
+    if(queueAi({text,image:aiImg,kind:aiKind,deck:$('addDeck').value})){
+      $('aiText').value=''; aiImg=null; $('aiPhotoPrev').classList.add('hidden'); $('aiCands').innerHTML=''; $('aiAdd').classList.add('hidden');
+      $('aiMsg').textContent='GitHub の機械に頼みました。1〜3分で、こことホームに候補が出ます（アプリを閉じても大丈夫）。';runAiQueue()}
+    return}
+  aiBusy=true; $('aiGo').disabled=true; $('aiCands').innerHTML=''; $('aiAdd').classList.add('hidden'); aiFrom=null;
+  if(!await pingMac()){aiBusy=false;$('aiGo').disabled=false;
+    if(queueAi({text,image:aiImg,kind:aiKind,deck:$('addDeck').value})){
+      $('aiText').value=''; aiImg=null; $('aiPhotoPrev').classList.add('hidden');
+      $('aiMsg').textContent='Mac がお休み中なので、依頼を預かりました。Mac が起きたら自動で作って、こことホームに候補を出します。'}return}
+  const w=$('aiWorking'), t0=Date.now(); w.classList.remove('hidden');
+  const tick=setInterval(()=>{w.querySelector('span').textContent=`Claude が読んでいます… ${Math.round((Date.now()-t0)/1000)}秒`},500);
+  const ac=new AbortController(), to=setTimeout(()=>ac.abort(),200000);
+  try{
+    const r=await api('api/cards',{method:'POST',body:JSON.stringify({text,image:aiImg,kind:aiKind}),signal:ac.signal}).catch(e=>{e.net=true;throw e});
+    const j=await r.json(); if(!r.ok)throw new Error(j.error||'失敗しました');
+    if(!Array.isArray(j.cards)||!j.cards.length)throw new Error('カードにできる内容が見つかりませんでした');
+    $('aiMsg').textContent=`${j.cards.length}枚の候補ができました（${j.seconds}秒）。直したいところは直して、要らないものはチェックを外してください。`;
+    showCands(j.cards);
+  }catch(e){
+    if(e.net&&e.name!=='AbortError'){ // Mac に届かない＝お休み中。依頼を預かる
+      if(queueAi({text,image:aiImg,kind:aiKind,deck:$('addDeck').value})){
+        $('aiText').value=''; aiImg=null; $('aiPhotoPrev').classList.add('hidden');
+        $('aiMsg').textContent='Mac がお休み中なので、依頼を預かりました。Mac が起きたら自動で作って、こことホームに候補を出します。'}
+    }else $('aiMsg').textContent=e.name==='AbortError'?'時間がかかりすぎました。文章を短くしてもう一度試してください':e.message}
+  finally{clearInterval(tick);clearTimeout(to);w.classList.add('hidden');aiBusy=false;$('aiGo').disabled=false}
+};
+function showCands(cards){
+  $('aiCands').innerHTML=cards.map((c,i)=>`<div class="cand"><input type="checkbox" checked data-i="${i}"><div class="grow"><textarea class="cf">${esc(c.front)}</textarea><textarea class="cb" style="margin-top:4px">${esc(c.back)}</textarea></div></div>`).join('');
+  $('aiCands').querySelectorAll('input').forEach(x=>x.onchange=aiCount); aiCount(); $('aiAdd').classList.remove('hidden');
+}
+/* ========== Mac がお休みでも使う ========== */
+// 学習・追加・白紙テストはこの端末だけで動く。Mac が要るのは AI と保存だけなので、それは預かって後で進める
+let macUp=null, queueRunning=false;
+async function pingMac(){
+  if(CLOUD){macUp=!!ghConf()&&navigator.onLine;renderAway();if(macUp){runAiQueue();autoBackup()}return macUp}
+  try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),4000);
+    const r=await fetch('api/ping?'+Date.now(),{signal:ac.signal,cache:'no-store'});clearTimeout(t);macUp=r.ok}catch(e){macUp=false}
+  renderAway(); if(macUp){runAiQueue();autoBackup()}
+  return macUp;
+}
+function queueAi(job){
+  if((db.aiQueue||[]).length>=10){toast('預かれる依頼は10件までです。Mac が起きて作り終わるまで待ってください',5000);return false}
+  db.aiQueue=[...(db.aiQueue||[]),{...job,id:uid(),t:Date.now(),fails:0}];save();renderAway();return true}
+function giveUp(job,why){ // 作れなかった依頼は消さずに残し、文章を戻せるようにする
+  db.aiQueue=db.aiQueue.filter(x=>x.id!==job.id);
+  db.aiReady=[...(db.aiReady||[]),{id:job.id,deck:job.deck,label:labelOf(job),err:why,text:job.text||'',image:job.image||null,kind:job.kind,cards:[],t:Date.now()}];
+}
+const labelOf=job=>(job.text||'').replace(/\s+/g,' ').slice(0,24)||'写真';
+async function runAiQueue(){
+  if(queueRunning||!(db.aiQueue||[]).length)return; queueRunning=true;
+  try{while(db.aiQueue.length){
+    const job=db.aiQueue[0]; let r,j;
+    if(CLOUD){
+      try{j=await cloudCards(job)}
+      catch(e){if(e.gh){db.aiErr=e.message;save()}else macUp=false;break} // 圏外なら、次に開いた時に続き
+      db.aiQueue.shift(); db.aiErr=null;
+      if(j.error)giveUp(job,j.error);
+      else if(j.cards&&j.cards.length){db.aiReady=[...(db.aiReady||[]),{id:job.id,deck:job.deck,label:labelOf(job),cards:j.cards,t:Date.now()}];toast(`GitHub で ${j.cards.length} 枚の候補ができました`,4000)}
+      else giveUp(job,'カードにできる内容が見つかりませんでした');
+      save(); renderReady(); continue}
+    const ac=new AbortController(), to=setTimeout(()=>ac.abort(),200000); // Mac が途中で眠っても待ち続けない
+    try{r=await api('api/cards',{method:'POST',body:JSON.stringify({text:job.text,image:job.image,kind:job.kind}),signal:ac.signal});j=await r.json().catch(()=>({}))}
+    catch(e){macUp=false;break}                                    // また眠った。次に起きたら続き
+    finally{clearTimeout(to)}
+    if(r.status===400||r.status===413){giveUp(job,j.error||'この依頼は作れませんでした');save();continue}
+    if(!r.ok){                                                     // ログイン切れ・混雑など。預かったまま、少し後でもう一度
+      db.aiErr=r.status===403?'Mac の窓口に断られました。ホーム画面のアプリを開き直してください':j.error||`Mac の窓口がエラーを返しました（${r.status}）`;
+      if(r.status>=500&&++job.fails>=3){giveUp(job,db.aiErr);db.aiErr=null;save();continue}
+      save();break}
+    db.aiQueue.shift(); db.aiErr=null;
+    if(j.cards&&j.cards.length){db.aiReady=[...(db.aiReady||[]),{id:job.id,deck:job.deck,label:labelOf(job),cards:j.cards,t:Date.now()}];toast(`預けた依頼から ${j.cards.length} 枚の候補ができました`,4000)}
+    else giveUp(job,'カードにできる内容が見つかりませんでした');
+    save();
+  }}finally{queueRunning=false;renderAway();renderReady()}
+}
+function renderAway(){
+  const q=(db.aiQueue||[]).length, b=$('away');
+  b.classList.remove('err');
+  if(db.aiErr&&q){b.classList.remove('hidden');b.classList.add('err');
+    b.innerHTML=`<span><b>AI の依頼 ${q}件が止まっています</b>　${esc(db.aiErr)}</span><button class="btn" id="awayRetry">もう一度</button>`;
+    $('awayRetry').onclick=()=>{db.aiErr=null;renderAway();runAiQueue()};return}
+  if(CLOUD){
+    if(!ghConf()){b.classList.remove('hidden');b.innerHTML='<span>AI と保存を使うには、設定で GitHub の鍵を入れてください。学習はそのまま使えます。</span>';return}
+    if(q){b.classList.remove('hidden');b.innerHTML=`<span>AI の依頼 ${q}件を GitHub で作っています（1〜3分）。</span>`;return}
+    if(macUp===false){b.classList.remove('hidden');b.innerHTML='<span>電波がないので、AI と保存は後で。学習はそのまま使えます。</span>';return}
+    b.classList.add('hidden');return}
+  if(macUp!==false){b.classList.add('hidden');return}
+  b.classList.remove('hidden');
+  b.innerHTML=`<span>${q?`AI の依頼 ${q}件は、Mac が起きたら作ります。`:'Mac がお休み中。AI と保存は Mac が起きたら。'}学習はそのまま使えます。</span>`;
+}
+function renderReady(){
+  const list=db.aiReady||[];
+  const row=x=>x.err?`<div class="ready"><div class="grow"><b>${esc(x.label)}</b><small>作れませんでした：${esc(x.err)}</small></div><button class="btn ghost" data-back="${x.id}">文章に戻す</button></div>`
+    :`<div class="ready"><div class="grow"><b>AI が作ったカード ${x.cards.length}枚</b><small>「${esc(x.label)}」から ・ まだ追加していません</small></div><button class="btn" data-ready="${x.id}">確認して追加</button></div>`;
+  const ok=list.filter(x=>!x.err);
+  $('aiReadyHome').innerHTML=ok.length?row(ok[ok.length-1])+(ok.length>1?`<div class="hint" style="margin:-4px 0 12px 6px">ほかに ${ok.length-1}件（「追加」の画面にあります）</div>`:''):'';
+  $('aiReadyAdd').innerHTML=list.map(row).join('');
+  document.querySelectorAll('[data-ready]').forEach(b=>b.onclick=()=>openReady(b.dataset.ready));
+  document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const x=db.aiReady.find(y=>y.id===b.dataset.back);if(!x)return;
+    $('aiText').value=x.text||'';aiImg=x.image||null;if(aiImg){const pv=$('aiPhotoPrev');pv.querySelector('img').src=aiImg;pv.querySelector('span').textContent='写真';pv.classList.remove('hidden')}
+    db.aiReady=db.aiReady.filter(y=>y.id!==x.id);save();renderReady();$('aiText').focus()});
+}
+function keepEdits(){ // 開いている候補の手直しを、別の候補に切り替える前に残す
+  const x=aiFrom&&(db.aiReady||[]).find(y=>y.id===aiFrom); if(!x)return;
+  x.cards=[...$('aiCands').querySelectorAll('.cand')].map(r=>({front:r.querySelector('.cf').value,back:r.querySelector('.cb').value})); save();
+}
+function openReady(id){
+  const x=(db.aiReady||[]).find(y=>y.id===id); if(!x)return;
+  keepEdits(); show('add'); if(db.decks.includes(x.deck))$('addDeck').value=x.deck;
+  aiFrom=id; showCands(x.cards);
+  $('aiMsg').textContent=`預けた依頼「${x.label}」の候補です。直したいところは直して、要らないものはチェックを外してください。`;
+  setTimeout(()=>$('aiCands').scrollIntoView({behavior:'smooth',block:'start'}),50);
+}
+addEventListener('online',pingMac);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pingMac()});
+setInterval(()=>{if(!document.hidden&&(macUp===false||(CLOUD||db.aiErr)&&(db.aiQueue||[]).length)){db.aiErr=null;pingMac()}},90000);
+function aiCount(){const n=$('aiCands').querySelectorAll('input:checked').length;$('aiAdd').textContent=`選んだ ${n} 枚を「${$('addDeck').value}」に追加`;$('aiAdd').disabled=!n}
+$('addDeck').addEventListener('change',()=>{if(!$('aiAdd').classList.contains('hidden'))aiCount()});
+$('aiAdd').onclick=()=>{let n=0;
+  $('aiCands').querySelectorAll('.cand').forEach(row=>{if(row.querySelector('input').checked)n+=addCard(row.querySelector('.cf').value,row.querySelector('.cb').value,$('addDeck').value,$('addRev').checked)});
+  if(aiFrom){db.aiReady=(db.aiReady||[]).filter(x=>x.id!==aiFrom);aiFrom=null;renderReady()}
+  save(); toast(`${n}枚を追加しました`); $('aiCands').innerHTML=''; $('aiAdd').classList.add('hidden'); $('aiText').value=''; $('aiPhotoClear').click();
+  $('aiMsg').textContent='追加しました。続けて別の文章や写真からも作れます。';
+};
+
+/* ========== 白紙に書き出す（案1） ========== */
+let RC=null;
+function recallGroups(){
+  // 表と裏を入れ替えただけのカードは1つとして数える
+  const m=new Map();
+  db.cards.filter(inDeck).filter(c=>c.state!=='new').forEach(c=>{const k=[norm(c.front),norm(c.back)].sort().join('|');if(!m.has(k))m.set(k,{label:c.front,sub:c.back,ids:[]});m.get(k).ids.push(c.id)});
+  return [...m.values()];
+}
+function recallMatch(t,text){
+  // 書いた1行と、カードの表／裏（「、」区切りのどれか）を照らす。短い断片の偶然の一致は数えない
+  const b=norm(t); if(b.length<2)return false;
+  const whole=norm(text), alts=[whole,...text.split(/[、,，/／;；\n]/).map(norm)].filter(a=>a.length>=2);
+  return alts.some(a=>a===b||stem(a)===stem(b)                                   // そのまま一致
+    ||(a.length>=4&&b.length>=4&&lev(a,b)<=1)                                    // つづり1字ちがい
+    ||(a.length>=3&&b.length>a.length&&b.includes(a)&&b.length<=a.length*3+8)    // 「postpone 延期する」のように答えを含む行
+    ||(whole.length>=12&&b.length>=4&&whole.includes(b)));                       // 長い答えの一部を書けた
+}
+$('goRecall').onclick=()=>{
+  const items=recallGroups(); if(!items.length){toast('まず何枚か学習してから使えます');return}
+  RC={items,start:Date.now()}; clearInterval(RC.tick);
+  $('recallTitle').textContent=`白紙テスト（${db.deck}）`;
+  $('recallLead').textContent=`学んだ ${items.length} 個のうち、思い出せるものを全部書いてください`;
+  $('recallIn').value=''; $('recallWrite').classList.remove('hidden'); $('recallResult').classList.add('hidden');
+  show('recall'); setTimeout(()=>$('recallIn').focus(),30);
+  RC.tick=setInterval(()=>{const s=Math.floor((Date.now()-RC.start)/1000);$('recallTimer').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},1000);
+};
+$('recallBack').onclick=()=>{clearInterval(RC?.tick);show('home')};
+$('recallCheck').onclick=()=>{
+  const lines=$('recallIn').value.split(/\n|、|,|，|・|\//).map(x=>x.trim()).filter(Boolean);
+  if(!lines.length){toast('1つでも書いてから答え合わせしてください');return}
+  clearInterval(RC.tick);
+  RC.items.forEach(it=>{it.hit=lines.some(t=>recallMatch(t,it.label)||recallMatch(t,it.sub))});
+  const sorted=[...RC.items].sort((a,b)=>a.hit-b.hit);
+  $('recallList').innerHTML=sorted.map(it=>`<label class="rc ${it.hit?'hit':''}"><input type="checkbox" ${it.hit?'checked':''} data-k="${RC.items.indexOf(it)}"><span class="grow"><span class="t">${esc(it.label.slice(0,60))}</span><span class="s" style="color:var(--sub)"> ／ ${esc(it.sub.slice(0,60))}</span></span></label>`).join('');
+  $('recallList').querySelectorAll('input').forEach(x=>x.onchange=()=>{RC.items[+x.dataset.k].hit=x.checked;x.closest('.rc').classList.toggle('hit',x.checked);recallSummary()});
+  $('recallWrite').classList.add('hidden'); $('recallResult').classList.remove('hidden'); window.scrollTo(0,0);
+  recallSummary();
+};
+function recallSummary(){
+  const hit=RC.items.filter(i=>i.hit).length, total=RC.items.length, miss=total-hit;
+  const prev=[...db.recalls].reverse().find(r=>r.deck===db.deck);
+  $('recallCompare').innerHTML=(prev?`<div>前回（${new Date(prev.t).getMonth()+1}/${new Date(prev.t).getDate()}）<b>${prev.hit}</b>/ ${prev.total}</div><div style="font-size:20px;padding-bottom:10px">→</div>`:'')+`<div>今回<b style="color:var(--accent)">${hit}</b>/ ${total}</div>`;
+  $('recallApply').textContent=miss?`思い出せなかった ${miss} 個を今日の復習に回す`:'全部思い出せました。記録して終わる';
+}
+$('recallApply').onclick=()=>{
+  const now=Date.now(); let n=0;
+  RC.items.filter(i=>!i.hit).forEach(i=>i.ids.forEach(id=>{const c=db.cards.find(x=>x.id===id);if(c&&c.state!=='new'&&c.due>now){c.due=now;n++}}));
+  db.recalls.push({deck:db.deck,t:now,hit:RC.items.filter(i=>i.hit).length,total:RC.items.length,secs:Math.round((now-RC.start)/1000)});
+  save(); toast(n?`${n}枚を今日の復習に入れました`:'記録しました'); show('home');
+};
+
+/* ========== 自分の忘れ方（案5） ========== */
+function fitK(rows){
+  // 復習記録から「記憶の長持ち具合」の倍率 k を最尤法で求める（0.3〜3倍）
+  let best=1,bestL=-Infinity;
+  for(let i=0;i<=120;i++){const k=Math.exp(Math.log(.3)+(Math.log(3)-Math.log(.3))*i/120);let L=0;
+    for(const r of rows){const p=clamp(R(r.e,r.S*k),1e-4,1-1e-4);L+=r.y?Math.log(p):Math.log(1-p)}
+    if(L>bestL){bestL=L;best=k}}
+  return best;
+}
+function insightRows(){return db.log.filter(l=>l.st==='review'&&l.e>0&&l.S>0).map(l=>({e:l.e,S:l.S,y:l.g>1}))}
+function renderInsight(){
+  const rows=insightRows(), n=rows.length, k=db.set.k||1;
+  const bins=[[0,.7],[.7,.8],[.8,.85],[.85,.9],[.9,.95],[.95,1.01]].map(([a,b])=>({a,b,n:0,p:0,y:0}));
+  rows.forEach(r=>{const p=R(r.e,r.S*k),bn=bins.find(b=>p>=b.a&&p<b.b);if(bn){bn.n++;bn.p+=p;bn.y+=r.y}});
+  const X0=40,X1=310,Y0=22,Y1=150,x=v=>X0+(v-.5)/.5*(X1-X0),y=v=>Y1-(v-.5)/.5*(Y1-Y0);
+  let h='';
+  [.5,.6,.7,.8,.9,1].forEach(v=>{h+=`<line x1="${X0}" x2="${X1}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="4" y="${y(v)+4}" font-size="11" fill="var(--sub)">${Math.round(v*100)}%</text>`});
+  [.6,.7,.8,.9,1].forEach(v=>{h+=`<text x="${x(v)}" y="${Y1+16}" text-anchor="${v===1?'end':'middle'}" font-size="11" fill="var(--sub)">${Math.round(v*100)}%</text>`});
+  h+=`<line x1="${x(.5)}" y1="${y(.5)}" x2="${x(1)}" y2="${y(1)}" stroke="var(--sub)" stroke-dasharray="4 3"/><text class="lb" x="${x(.62)}" y="${y(.62)-6}" font-size="11" fill="var(--sub)" transform="rotate(-25 ${x(.62)} ${y(.62)-6})">予想どおりの線</text>`;
+  bins.filter(b=>b.n).forEach(b=>{const px=b.p/b.n,py=Math.max(.5,b.y/b.n);h+=`<circle cx="${x(Math.max(.5,px))}" cy="${y(py)}" r="${Math.min(12,4+Math.sqrt(b.n))}" fill="var(--accent)" opacity=".75"/><text class="lb" x="${x(Math.max(.5,px))}" y="${y(py)-14}" text-anchor="middle" font-size="11" fill="var(--ink)">${b.n}回</text>`.replace(`y="${y(py)-14}"`,`y="${Math.max(12,y(py)-14)}"`)});
+  h+=`<text x="${(X0+X1)/2}" y="${Y1+34}" text-anchor="middle" font-size="11" fill="var(--sub)">横：アプリの予想 ／ 縦：実際に覚えていた割合</text>`;
+  $('calib').innerHTML=h;
+  const act=n?rows.filter(r=>r.y).length/n:0, pred=n?rows.reduce((s,r)=>s+R(r.e,r.S*k),0)/n:0;
+  $('insightLead').innerHTML=n?`復習 <b>${n}</b> 回分 ・ 予想 <b>${Math.round(pred*100)}%</b> → 実際 <b>${Math.round(act*100)}%</b> 覚えていた`:'まだ復習の記録がありません';
+  const btn=$('insightApply'); btn.classList.add('hidden');
+  if(n<30){$('insightNote').textContent=`記録が30回たまると（あと${30-n}回）、あなたに合わせて復習の間隔を調整できます。`;return}
+  const best=fitK(rows), ratio=best/k;
+  if(Math.abs(Math.log(ratio))<Math.log(1.1)){$('insightNote').textContent=`今の設定（×${k.toFixed(2)}）があなたの忘れ方に合っています。`;return}
+  $('insightNote').textContent=ratio>1?`あなたの記憶は、今の予想より約${ratio.toFixed(1)}倍長持ちしています。間隔を広げると、同じ覚え具合のまま復習を減らせます。`:`あなたは今の予想より早めに忘れています（約${(1/ratio).toFixed(1)}分の1）。間隔を縮めると、忘れる前に出せます。`+(n<100?`（記録がまだ${n}回なので、控えめに調整します）`:'');
+  const target=n<100?Math.sqrt(best*k):best; // 記録が少ないうちは半分だけ寄せる
+  btn.textContent=`復習の間隔を ×${(target/k).toFixed(2)} に調整する`; btn.classList.remove('hidden');
+  btn.onclick=()=>{db.set.k=+target.toFixed(3);save();toast('あなた用に調整しました');renderInsight()};
+  // よく忘れるカード
+}
+function renderWeak(){
+  const now=Date.now(), cs=db.cards.filter(inDeck).filter(c=>c.state!=='new'&&((c.lapses||0)>0||(retention(c,now)??1)<.8)).sort((a,b)=>(b.lapses||0)-(a.lapses||0)||(retention(a,now)??1)-(retention(b,now)??1)).slice(0,8);
+  $('weakList').innerHTML=cs.length?cs.map(c=>`<div class="item" data-ed="${c.id}"><div class="grow"><div class="t">${esc(c.front.slice(0,60))}</div><div class="s">${esc(c.back.slice(0,60))}</div></div><div style="font-size:12px;color:var(--sub);flex:none;text-align:right">忘れた ${c.lapses||0}回<br>いま ${Math.round((retention(c,now)??0)*100)}%</div></div>`).join('')+'<div class="hint">タップして、覚え方のメモ（語呂・例文・似た語との違い）を裏に書き足すと効きます。</div>':'<div class="hint">今は特に忘れやすいカードはありません。</div>';
+  $('weakList').querySelectorAll('[data-ed]').forEach(r=>r.onclick=()=>openEdit(r.dataset.ed,renderWeak));
+}
+$('goInsight').onclick=()=>show('insight');
+$('insightBack').onclick=()=>show('home');
+
+/* ========== 起動 ========== */
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+loadDB().then(()=>{
+  if(CLOUD){$('backupNow').textContent='今すぐ GitHub に保存';$('restoreMac').textContent='GitHub から戻す';
+    $('backupHint').textContent='1日1回、GitHub の非公開の置き場に自動でバックアップします（前の版も残ります）。電波がない日は次に開いた時に保存します。カードはこの iPhone の中にあるので、電波が無くても学習は続けられます。';
+    addEventListener('online',()=>pingMac())}
+  show('home'); pingMac();
+  const t=Math.max(db.lastBackup||0,db.lastExport||0);
+  if(db.cards.length>=20&&Date.now()-(t||db.cards[0].created)>7*DAY)toast('1週間バックアップできていません。設定 →「データとバックアップ」から保存しておくと安心です',6000);
+});
+</script>
+</body>
+</html>
