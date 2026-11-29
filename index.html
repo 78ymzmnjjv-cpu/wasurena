@@ -1007,11 +1007,17 @@ async function ghGet(file){ // 生のファイル（無ければ null）
   const r=await gh(`/contents/${file}?ref=${GH_BRANCH}&t=${Date.now()}`,{headers:{Accept:'application/vnd.github.raw+json'}});
   if(r.status===404)return null; if(!r.ok)throw ghErr(r); return r.text();
 }
-async function ghPut(file,text,msg){
+async function ghPut(file,text,msg,retried){
   let sha; const h=await gh(`/contents/${file}?ref=${GH_BRANCH}&t=${Date.now()}`,{headers:{Accept:'application/vnd.github.object+json'}});
   if(h.ok)sha=(await h.json()).sha; else if(h.status!==404)throw ghErr(h);
   const r=await gh(`/contents/${file}`,{method:'PUT',body:JSON.stringify({message:msg,branch:GH_BRANCH,content:await b64(text),...(sha?{sha}:{})})});
+  if(r.status===409&&!retried)return ghPut(file,text,msg,true); // 同時に GitHub 側が書いた時は1回だけやり直す
   if(!r.ok)throw ghErr(r);
+}
+async function ghDel(file,msg){ // 受け取った結果は消して、非公開の倉庫に溜めない
+  const h=await gh(`/contents/${file}?ref=${GH_BRANCH}&t=${Date.now()}`,{headers:{Accept:'application/vnd.github.object+json'}});
+  if(!h.ok)return;
+  await gh(`/contents/${file}`,{method:'DELETE',body:JSON.stringify({message:msg,branch:GH_BRANCH,sha:(await h.json()).sha})});
 }
 async function cloudCards(job){ // 送った印を保存するので、アプリを閉じても次に開いた時に続きを待てる
   if(!job.sent){
@@ -1021,11 +1027,11 @@ async function cloudCards(job){ // 送った印を保存するので、アプリ
     if(!d.ok)throw ghErr(d);
     job.sent=Date.now(); save(); renderAway();
   }
-  while(Date.now()-job.sent<15*60e3){
+  do{ // 閉じて何時間も後に開いた時も、できていれば必ず受け取る（最低1回は見る）
     const t=await ghGet(`wasurena/res/${job.id}.json`);
-    if(t)return JSON.parse(t);
+    if(t){ghDel(`wasurena/res/${job.id}.json`,'got '+job.id).catch(()=>{});return JSON.parse(t)}
     await new Promise(ok=>setTimeout(ok,8000));
-  }
+  }while(Date.now()-job.sent<15*60e3);
   return {error:'GitHub で時間がかかりすぎました。もう一度試してください'};
 }
 function renderGh(){
@@ -1034,10 +1040,12 @@ function renderGh(){
 }
 $('ghSave').onclick=async()=>{
   const v=$('ghIn').value.trim(); if(!/^[\w.-]+\/[\w.-]+:\S+$/.test(v)){toast('鍵の形が違います。「鍵を渡す」ページのコピーをそのまま貼ってください',5000);return}
-  try{localStorage.setItem('wasurena-gh',v)}catch(e){toast('この端末に保存できませんでした');return}
-  $('ghIn').value=''; renderGh();
-  try{const r=await gh('');if(!r.ok)throw ghErr(r);toast('鍵を保存しました。GitHub につながりました');pingMac()}
-  catch(e){toast(e.net?'保存しました（いまは GitHub につながりません）':e.message,5000)}
+  let old=''; try{old=localStorage.getItem('wasurena-gh')||'';localStorage.setItem('wasurena-gh',v)}catch(e){toast('この端末に保存できませんでした');return}
+  try{const r=await gh('');if(!r.ok)throw ghErr(r);$('ghIn').value='';renderGh();toast('鍵を保存しました。GitHub につながりました');pingMac()}
+  catch(e){
+    if(e.net){$('ghIn').value='';renderGh();toast('保存しました（いまは GitHub につながらないので、確かめは後で）',5000);return}
+    try{old?localStorage.setItem('wasurena-gh',old):localStorage.removeItem('wasurena-gh')}catch(_){}  // 使えない鍵は保存しない
+    renderGh(); toast(e.message,5000)}
 };
 
 /* ========== バックアップ（案3） ========== */
@@ -1085,7 +1093,7 @@ async function backupToGh(manual,force){
   try{
     if(!db.lastBackup&&!force){ // この端末から初めての保存：GitHub に大きいバックアップがあれば上書きしない
       const t=await ghGet('wasurena/backup.json'); const have=t?(JSON.parse(t).cards||[]).length:0;
-      if(have>=10&&db.cards.length<have*.5){
+      if(have>db.cards.length){ // 履歴にしか残らなくなるので、GitHub のほうが多ければ必ず聞く
         if(manual&&confirm(`GitHub には ${have} 枚のバックアップがあります。この端末の ${db.cards.length} 枚で上書きしますか？\n（先に「GitHub から戻す」を使うこともできます）`))return backupToGh(true,true);
         if(!manual)offerRestore(have); return}
     }
@@ -1173,7 +1181,7 @@ async function pingMac(){
   return macUp;
 }
 function queueAi(job){
-  if((db.aiQueue||[]).length>=10){toast('預かれる依頼は10件までです。Mac が起きて作り終わるまで待ってください',5000);return false}
+  if((db.aiQueue||[]).length>=10){toast(CLOUD?'同時に頼めるのは10件までです。いまの依頼ができあがるまで待ってください':'預かれる依頼は10件までです。Mac が起きて作り終わるまで待ってください',5000);return false}
   db.aiQueue=[...(db.aiQueue||[]),{...job,id:uid(),t:Date.now(),fails:0}];save();renderAway();return true}
 function giveUp(job,why){ // 作れなかった依頼は消さずに残し、文章を戻せるようにする
   db.aiQueue=db.aiQueue.filter(x=>x.id!==job.id);
@@ -1354,7 +1362,7 @@ $('insightBack').onclick=()=>show('home');
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 loadDB().then(()=>{
-  if(CLOUD){$('backupNow').textContent='今すぐ GitHub に保存';$('restoreMac').textContent='GitHub から戻す';
+  if(CLOUD){$('backupNow').textContent='今すぐ GitHub に保存'; $('aiMsg').textContent='GitHub の機械（Claude）が読んで、試験に出そうなところをカードにします（1〜3分）。Mac は使いません。';$('restoreMac').textContent='GitHub から戻す';
     $('backupHint').textContent='1日1回、GitHub の非公開の置き場に自動でバックアップします（前の版も残ります）。電波がない日は次に開いた時に保存します。カードはこの iPhone の中にあるので、電波が無くても学習は続けられます。';
     addEventListener('online',()=>pingMac())}
   show('home'); pingMac();
