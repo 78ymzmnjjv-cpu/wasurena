@@ -56,10 +56,6 @@ h2{font-family:var(--round);font-weight:900;font-size:1.08rem;margin:0 0 10px;co
 .btn.plain{background:#fff;border:1.5px solid var(--line);color:var(--ink);font-weight:500}
 .btn:disabled{background:var(--line);color:var(--sub);cursor:default;transform:none}
 .btn.wide{width:100%;padding:15px;font-size:1.05rem}
-.chips{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 12px;padding:0 16px;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
-.chip{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-size:.85rem;min-height:44px}
-.chip.on{background:var(--sky);border-color:transparent;font-weight:700}
 /* ホームの大きな板（仕事リンク集のヒーローと同じ作り） */
 .hero{position:relative;margin:6px 0 14px;padding:20px 18px 18px;border-radius:40px;background:var(--peach);overflow:hidden}
 .hero .orb{position:absolute;width:78px;height:78px;border-radius:50%;background:var(--sun);right:22px;top:18px;transition:transform .6s var(--pop)}
@@ -160,7 +156,7 @@ body.studying .wrap{padding-bottom:16px}
 .done{text-align:center;padding:30px 10px}
 .done .sprout{width:84px;height:84px;margin:0 auto 6px;border-radius:50%;background:var(--leaf);display:grid;place-items:center;font-size:2.4rem}
 #v-home{display:flex;flex-direction:column}
-#v-home.empty .chips,#v-home.empty .today,#v-home.empty .stats,#v-home.empty>.card:not(#emptyHelp){display:none}
+#v-home.empty .deck-now,#v-home.empty .today,#v-home.empty .stats,#v-home.empty>.card:not(#emptyHelp){display:none}
 .face .q.long{font-family:var(--ja);font-size:1.2rem;font-weight:700;text-align:left;white-space:pre-wrap;width:100%}
 .face .q.xlong{font-size:1rem}
 .face .q,.face .a{white-space:pre-wrap}
@@ -205,6 +201,36 @@ textarea.sm{min-height:52px}
 #list .item{background:var(--soft);border:0;border-radius:14px;padding:12px 14px;margin-bottom:8px}
 .tag{display:inline-block;background:var(--sky);border-radius:99px;padding:1px 10px;font-size:.72rem;color:var(--ink)}
 .pair .btn{flex:1}
+/* 分野（カテゴリー）の一覧・分ける画面 */
+.btn.sm{padding:8px 14px;min-height:40px;font-size:.82rem}
+.deck-now{display:inline-block;margin:-6px 0 10px;background:#fff;border-radius:99px;padding:2px 12px;font-size:.78rem;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dl,.dl-head{display:grid;grid-template-columns:minmax(0,1fr) 3.2em 3.2em 3.6em;gap:4px;align-items:center;padding:0 12px}
+.dl-head{font-size:.7rem;color:var(--faint);margin:4px 0 2px}
+.dl-head span:not(:first-child),.dl span{text-align:right}
+.dl{width:100%;border:0;background:none;text-align:left;border-radius:14px;min-height:48px;font-size:.92rem;transition:background .2s}
+.dl b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dl span{font-variant-numeric:tabular-nums;color:var(--sub)}
+.dl span.td{color:var(--ink);font-weight:700}
+.dl span.z{color:var(--faint);font-weight:400}
+.dl.on{background:var(--sky)}
+.dl.on b{font-weight:700}
+.dl.inbox b{color:var(--ink2)}
+.more{display:block;width:100%;border:0;background:none;color:var(--sub);font-size:.82rem;min-height:44px}
+.sortme{display:flex;align-items:center;gap:10px;background:var(--peach);border-radius:22px;padding:10px 10px 10px 16px;margin:2px 0 10px;font-size:.85rem;line-height:1.5}
+.sortme .btn{flex:none}
+.head select{background-color:#fff;border-color:transparent}
+.item.pick{background:var(--sky) !important}
+.item input[type=checkbox]{pointer-events:none;width:20px;height:20px}
+.item .tag{margin-left:6px}
+#v-list.sel{padding-bottom:150px}
+body.selmode .toast{bottom:calc(170px + env(safe-area-inset-bottom))}
+.selbar{position:fixed;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;background:#fff;border-top:1px solid var(--line);border-radius:28px 28px 0 0;box-shadow:0 -6px 24px rgba(27,36,64,.08);padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:6;animation:up .3s var(--pop) both}
+.selbar select{flex:1;min-width:0}
+.dm-row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.dm-row input[type=text]{flex:1;min-width:0;padding:10px 12px}
+.dm-row .x{font-size:.82rem;width:auto;padding:4px 10px;color:var(--again)}
+.dm-row.ask{background:#fff1e8;border-radius:14px;padding:10px 12px;border:0;flex-wrap:wrap;font-size:.86rem}
+.dm-err{color:var(--again);font-size:.8rem;min-height:1.2em;margin-top:4px}
 .hidden{display:none !important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
 </style>
@@ -219,11 +245,11 @@ textarea.sm{min-height:52px}
 
   <!-- HOME -->
   <section id="v-home">
-    <div class="chips" id="deckChips"></div>
     <section class="hero">
       <i class="orb"></i><i class="half"></i>
       <p class="hi" id="hi"></p>
       <h1 id="heroTitle">忘れかけたころに、<br>もう一度。</h1>
+      <div class="deck-now hidden" id="deckNow"></div>
       <div class="today">
         <div class="grow">
           <div class="big" id="dueCount">0</div>
@@ -233,6 +259,13 @@ textarea.sm{min-height:52px}
       </div>
     </section>
     <div id="aiReadyHome"></div>
+    <div class="card" id="deckCard">
+      <div class="row" style="margin-bottom:8px"><h2 class="grow" style="margin:0">分野</h2><button class="btn plain sm" id="deckManage">名前・追加・削除</button></div>
+      <div class="sortme hidden" id="sortMe"><span class="grow" id="sortMeText"></span><button class="btn sm" id="sortMeGo">分ける</button></div>
+      <div class="dl-head"><span>押すとその分野だけ</span><span>全部</span><span>今日</span><span>未学習</span></div>
+      <div id="deckList"></div>
+      <button class="more hidden" id="deckMore"></button>
+    </div>
     <div class="stats">
       <div class="stat"><b id="stTotal">0</b><span>カード総数</span></div>
       <div class="stat"><b id="stRet">–</b><span>平均の記憶率</span></div>
@@ -313,11 +346,18 @@ textarea.sm{min-height:52px}
 
   <!-- ADD -->
   <section id="v-add" class="hidden">
-    <div class="row" style="margin-bottom:12px">
-      <span style="font-size:13px;color:var(--sub)">追加先</span>
+    <div class="row">
+      <span style="font-size:13px;color:var(--sub)">入れる分野</span>
       <select id="addDeck" class="grow"></select>
-      <button class="btn plain" id="newDeck">＋デッキ</button>
+      <button class="btn plain" id="newDeck">＋分野</button>
     </div>
+    <div class="row hidden" id="newDeckRow" style="margin-top:8px">
+      <input type="text" id="newDeckName" class="grow" placeholder="新しい分野の名前（例：日本史）" autocomplete="off" enterkeyhint="done">
+      <button class="btn" id="newDeckOk">作る</button>
+      <button class="btn plain" id="newDeckNo">やめる</button>
+    </div>
+    <div class="dm-err" id="newDeckErr"></div>
+    <div class="hint" style="margin:-2px 0 12px">迷ったら「未分類」のままどんどん入れて大丈夫。あとで一覧からまとめて分けられます。</div>
     <div class="card sky">
       <h2>写真や文章から AI で作る</h2>
       <div id="aiReadyAdd"></div>
@@ -361,10 +401,20 @@ textarea.sm{min-height:52px}
     <div class="head">
       <h1>カード一覧</h1>
       <p id="listCount"></p>
+      <div class="row" style="margin-top:12px;position:relative">
+        <select id="listDeck" class="grow" aria-label="分野で絞る"></select>
+        <button class="btn ghost" id="selStart">選んで分ける</button>
+      </div>
       <input type="text" id="search" placeholder="カードを検索">
     </div>
     <div id="list"></div>
-    <div class="hint" style="text-align:center">カードを押すと、直したり消したりできます。</div>
+    <div class="hint" style="text-align:center" id="listHint">カードを押すと、直したり消したりできます。</div>
+    <div class="selbar hidden" id="selBar">
+      <div class="row"><b class="grow" id="selInfo">分けたいカードを押して選ぶ</b><button class="btn plain sm" id="selAll">すべて選ぶ</button><button class="btn plain sm" id="selEnd">終わる</button></div>
+      <div class="row" style="margin-top:8px;flex-wrap:nowrap"><span id="selN" style="flex:none">0枚を</span><select id="selTo"></select><button class="btn" id="selMove" style="flex:none">へ移す</button></div>
+      <input type="text" id="selNew" class="hidden" placeholder="新しい分野の名前" autocomplete="off" style="margin-top:8px">
+      <div class="dm-err" id="selErr"></div>
+    </div>
   </section>
 
   <!-- RECALL (白紙に書き出す) -->
@@ -473,12 +523,24 @@ textarea.sm{min-height:52px}
     <h2>カードを直す</h2>
     <label class="f">表</label><textarea id="edFront" class="sm"></textarea>
     <label class="f">裏</label><textarea id="edBack" class="sm"></textarea>
+    <label class="f">分野</label><select id="edDeck"></select>
     <div class="row" style="margin-top:12px">
       <button class="btn plain" id="edDel">削除</button>
       <span class="grow"></span>
       <button class="btn plain" id="edCancel">やめる</button>
       <button class="btn" id="edSave">保存</button>
     </div>
+  </div>
+</div>
+<div class="modal" id="deckModal">
+  <div class="sheet">
+    <h2>分野を整える</h2>
+    <div class="hint" style="margin-top:0">名前を変えると、中のカードもいっしょに移ります。分野を消しても、中のカードは「未分類」に残ります。</div>
+    <div id="dmList" style="margin-top:6px"></div>
+    <label class="f">新しい分野</label>
+    <div class="row" style="flex-wrap:nowrap"><input type="text" id="dmNew" class="grow" placeholder="例：日本史、TOEIC、資格" autocomplete="off" enterkeyhint="done"><button class="btn" id="dmAdd" style="flex:none">作る</button></div>
+    <div class="dm-err" id="dmErr"></div>
+    <button class="btn plain wide" id="dmClose" style="margin-top:8px">閉じる</button>
   </div>
 </div>
 
@@ -538,9 +600,18 @@ function fmtIvl(ms){
 
 /* ========== 保存 ========== */
 const KEY='wasurena.v1';
-const DEF=()=>({aiQueue:[],aiReady:[],cards:[],decks:['英単語'],set:{ret:90,newPerDay:20,restEvery:10,typing:false,reviewCap:150,autoSpeak:false,k:1},days:{},deck:'すべて',log:[],recalls:[]});
+// Categories ("分野" on screen) are still stored as `deck` so old data and backups keep working.
+const ALL='すべて', UNSORTED='未分類';
+const DEF=()=>({aiQueue:[],aiReady:[],cards:[],decks:[UNSORTED,'英単語'],set:{ret:90,newPerDay:20,restEvery:10,typing:false,reviewCap:150,autoSpeak:false,k:1},days:{},deck:ALL,log:[],recalls:[]});
 let db=DEF();
-function merge(o){const d=DEF();db={...d,...o,set:{...d.set,...(o.set||{})}};['log','recalls','cards'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]})}
+function merge(o){const d=DEF();db={...d,...o,set:{...d.set,...(o.set||{})}};['log','recalls','cards'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});normDecks()}
+// Cards without a category go to 未分類; the deck list always holds 未分類 and every category a card uses.
+function normDecks(){
+  const ok=d=>typeof d==='string'&&d.trim()&&d!==ALL;
+  db.cards.forEach(c=>{if(!ok(c.deck))c.deck=UNSORTED});
+  db.decks=[...new Set([UNSORTED,...(Array.isArray(db.decks)?db.decks.filter(ok):[]),...db.cards.map(c=>c.deck)])];
+  if(db.deck!==ALL&&!db.decks.includes(db.deck))db.deck=ALL;
+}
 // 保存先は IndexedDB（容量が大きく、ホーム画面アプリでは消されにくい）。使えない時だけ localStorage
 const idb={db:null,
   open(){return new Promise((res,rej)=>{const r=indexedDB.open('wasurena',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(this.db=r.result);r.onerror=()=>rej(r.error)})},
@@ -571,9 +642,45 @@ function dayStart(t=Date.now()){const d=new Date(t-4*3600e3);d.setHours(0,0,0,0)
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(msg,ms=2600){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',ms)}
-const inDeck=c=>db.deck==='すべて'||c.deck===db.deck;
+const inDeck=c=>db.deck===ALL||c.deck===db.deck;
+const deckLabel=d=>d===UNSORTED?'未分類（あとで分ける）':d;
+// Named categories first, the 未分類 inbox last (for home and filters)
+const deckOrder=()=>[...db.decks.filter(d=>d!==UNSORTED),UNSORTED];
+function deckNameError(n,except){
+  if(!n)return '名前を入れてください';
+  if(n===ALL||n===UNSORTED)return `「${n}」は使えない名前です`;
+  if(n.length>30)return '30文字までにしてください';
+  if(n!==except&&db.decks.includes(n))return `「${n}」はもうあります`;
+  return '';
+}
+function createDeck(n){n=String(n||'').trim();const e=deckNameError(n);if(e)return e;db.decks.push(n);save();return ''}
+// Rename keeps every reference in step: cards, recall history, the current filter and pending AI jobs.
+function renameDeck(from,to){
+  to=String(to||'').trim(); if(from===to)return '';
+  if(from===UNSORTED||from===ALL)return 'この分野の名前は変えられません';
+  if(to===UNSORTED||to===ALL)return `「${to}」は使えない名前です`;
+  const e=deckNameError(to,from); if(e&&!db.decks.includes(to))return e; // an existing name means "merge into it"
+  const mergeInto=db.decks.includes(to);
+  db.cards.forEach(c=>{if(c.deck===from)c.deck=to});
+  db.recalls.forEach(r=>{if(r.deck===from)r.deck=to});
+  [...(db.aiQueue||[]),...(db.aiReady||[])].forEach(j=>{if(j.deck===from)j.deck=to});
+  db.decks=mergeInto?db.decks.filter(d=>d!==from):db.decks.map(d=>d===from?to:d);
+  if(db.deck===from)db.deck=to; if(listDeck===from)listDeck=to;
+  save(); return '';
+}
+// Deleting a category never deletes cards: they move to 未分類 with their learning record untouched.
+function deleteDeck(name){
+  if(name===UNSORTED||name===ALL)return 0;
+  let n=0; db.cards.forEach(c=>{if(c.deck===name){c.deck=UNSORTED;n++}});
+  [...(db.aiQueue||[]),...(db.aiReady||[])].forEach(j=>{if(j.deck===name)j.deck=UNSORTED});
+  db.decks=db.decks.filter(d=>d!==name);
+  if(db.deck===name)db.deck=ALL; if(listDeck===name)listDeck=ALL;
+  save(); return n;
+}
+function moveCards(ids,to){const set=new Set(ids);let n=0;if(!db.decks.includes(to))db.decks.push(to);db.cards.forEach(c=>{if(set.has(c.id)&&c.deck!==to){c.deck=to;n++}});save();return n}
 function addCard(front,back,deck,rev,img,bimg){
   front=String(front||'').trim();back=String(back||'').trim(); if((!front&&!img)||(!back&&!bimg))return 0;
+  deck=String(deck||'').trim(); if(!deck||deck===ALL)deck=UNSORTED;
   if(!db.decks.includes(deck))db.decks.push(deck);
   const mk=(f,b,fi,bi)=>({id:uid(),deck,front:f,back:b,img:fi||null,bimg:bi||null,state:'new',S:0,D:0,due:0,last:0,reps:0,lapses:0,created:Date.now()});
   db.cards.push(mk(front,back,img,bimg)); let n=1;
@@ -593,21 +700,49 @@ let view='home';
 function show(v){
   if(v!=='study')stopVoice();
   view=v;
+  if(v!=='list')setSel(false);
   ['home','study','add','list','set','recall','insight'].forEach(k=>$('v-'+k).classList.toggle('hidden',k!==v));
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   const full=['study','recall','insight'].includes(v);
-  document.querySelector('nav.tabs').classList.toggle('hidden',full); document.body.classList.toggle('studying',full);
+  document.querySelector('nav.tabs').classList.toggle('hidden',full||selMode); document.body.classList.toggle('studying',full);
   if(v==='home')renderHome(); if(v==='add')renderAdd(); if(v==='list')renderList(); if(v==='set')renderSet(); if(v==='insight'){renderInsight();renderWeak()}
   window.scrollTo(0,0);
 }
-document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='list')listDeck=db.deck;show(b.dataset.v)});
 
 /* ========== ホーム ========== */
 function newLeftToday(){const k=todayKey();return Math.max(0,db.set.newPerDay-((db.days[k]&&db.days[k].newDone)||0))}
+// Per-category counts for the home list: total, today's work (due reviews + today's new share), not yet studied
+function deckStats(pred,now=Date.now()){
+  let total=0,due=0,unl=0,avail=0;
+  for(const c of db.cards){if(!pred(c))continue;total++;
+    if(c.state==='new'){unl++;if(!(c.notBefore>now))avail++}else if(c.due<=now)due++}
+  const nw=due>db.set.reviewCap?0:Math.min(avail,newLeftToday());
+  return {total,today:due+nw,unl};
+}
+let deckOpen=false; const DECK_ROWS=6;
+function renderDecks(){
+  const now=Date.now(), names=deckOrder();
+  let shown=names; const extra=names.length-DECK_ROWS;
+  if(!deckOpen&&extra>1){shown=names.slice(0,DECK_ROWS);if(db.deck!==ALL&&!shown.includes(db.deck))shown.push(db.deck);if(!shown.includes(UNSORTED))shown.push(UNSORTED)}
+  const row=(d,s)=>`<button class="dl ${d===db.deck?'on':''} ${d===UNSORTED?'inbox':''}" data-d="${esc(d)}"><b>${esc(d)}</b><span>${s.total}</span><span class="${s.today?'td':'z'}">${s.today}</span><span class="${s.unl?'':'z'}">${s.unl}</span></button>`;
+  $('deckList').innerHTML=row(ALL,deckStats(()=>true,now))+shown.map(d=>row(d,deckStats(c=>c.deck===d,now))).join('');
+  $('deckList').querySelectorAll('.dl').forEach(b=>b.onclick=()=>{db.deck=b.dataset.d;save();renderHome()});
+  const hidden=names.length-shown.length;
+  $('deckMore').classList.toggle('hidden',!(extra>1));
+  $('deckMore').textContent=deckOpen?'たたむ':`ほかの ${hidden} 分野も見る`;
+  const un=db.cards.filter(c=>c.deck===UNSORTED).length;
+  $('sortMe').classList.toggle('hidden',!un);
+  $('sortMeText').innerHTML=`<b>未分類が ${un}枚</b> あります。分けておくと、分野ごとに学べます`;
+  $('sortMeGo').textContent=`${un}枚を分ける`;
+  $('deckNow').classList.toggle('hidden',db.deck===ALL);
+  $('deckNow').textContent=`「${db.deck}」だけ`;
+}
+$('deckMore').onclick=()=>{deckOpen=!deckOpen;renderDecks()};
+$('sortMeGo').onclick=()=>{listDeck=UNSORTED;show('list');setSel(true)};
+$('deckManage').onclick=()=>openDeckModal();
 function renderHome(){
-  const decks=['すべて',...db.decks];
-  $('deckChips').innerHTML=decks.map(d=>`<button class="chip ${d===db.deck?'on':''}" data-d="${esc(d)}">${esc(d)}</button>`).join('');
-  $('deckChips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{db.deck=b.dataset.d;save();renderHome()});
+  renderDecks();
   const now=Date.now(), cs=db.cards.filter(inDeck);
   const due=cs.filter(c=>c.state!=='new'&&c.due<=now).length;
   const nw=newToday();
@@ -642,7 +777,6 @@ function renderHome(){
 $('startBtn').onclick=startStudy;
 $('loadSample').onclick=()=>{
   const words=[['abandon','捨てる、断念する'],['acquire','手に入れる、習得する'],['deadline','締め切り'],['postpone','延期する'],['reimburse','払い戻す'],['inventory','在庫'],['itinerary','旅程'],['negotiate','交渉する'],['revenue','収益'],['subsidiary','子会社'],['comply','従う'],['estimate','見積もり'],['facility','施設'],['implement','実行する'],['mandatory','義務の、必須の'],['outstanding','未払いの、際立った'],['proficient','熟達した'],['quarterly','四半期ごとの'],['tentative','仮の'],['venue','会場']];
-  if(!db.decks.includes('英単語'))db.decks.push('英単語');
   words.forEach(([f,b])=>addCard(f,b,'英単語',false)); save(); renderHome(); toast('20語を入れました');
 };
 
@@ -917,10 +1051,20 @@ $('micBtn').onclick=()=>{
 
 /* ========== 追加 ========== */
 function renderAdd(){
-  $('addDeck').innerHTML=db.decks.map(d=>`<option ${d===(db.deck==='すべて'?db.decks[0]:db.deck)?'selected':''}>${esc(d)}</option>`).join('');
+  fillAddDeck(db.deck===ALL?UNSORTED:db.deck);
   setTimeout(()=>$('addFront').focus(),30);
 }
-$('newDeck').onclick=()=>{const n=prompt('新しいデッキの名前');if(!n||!n.trim())return;if(!db.decks.includes(n.trim()))db.decks.push(n.trim());save();db.deck=n.trim();renderAdd()};
+// 未分類 first so "just put it in" is the default choice
+const deckOptions=(sel,first=[UNSORTED])=>[...first,...db.decks.filter(d=>!first.includes(d))].map(d=>`<option value="${esc(d)}" ${d===sel?'selected':''}>${esc(deckLabel(d))}</option>`).join('');
+function fillAddDeck(sel){$('addDeck').innerHTML=deckOptions(db.decks.includes(sel)?sel:UNSORTED)}
+// In-page input instead of prompt(): prompt() may not appear in the iPhone home-screen app
+function closeNewDeck(){$('newDeckRow').classList.add('hidden');$('newDeckErr').textContent='';$('newDeckName').value=''}
+$('newDeck').onclick=()=>{const r=$('newDeckRow');if(!r.classList.contains('hidden')){closeNewDeck();return}r.classList.remove('hidden');$('newDeckName').focus()};
+$('newDeckNo').onclick=closeNewDeck;
+function okNewDeck(){const n=$('newDeckName').value.trim(),e=createDeck(n);if(e){$('newDeckErr').textContent=e;return}
+  closeNewDeck();fillAddDeck(n);if(!$('aiAdd').classList.contains('hidden'))aiCount();toast(`分野「${n}」を作りました`)}
+$('newDeckOk').onclick=okNewDeck;
+$('newDeckName').addEventListener('keydown',e=>{if(isEnter(e)){e.preventDefault();okNewDeck()}});
 function resizeImage(file,max,q){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);const g2=cv.getContext('2d');g2.fillStyle='#fff';g2.fillRect(0,0,cv.width,cv.height);g2.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(img.src);res(cv.toDataURL('image/jpeg',q))};img.onerror=()=>rej(new Error('img'));img.src=URL.createObjectURL(file)})}
 const picks={pickF:null,pickB:null};
 function setPick(id,src){picks[id]=src;const w=$(id),im=w.querySelector('img'),x=w.querySelector('.x');if(src){im.src=src;im.classList.remove('hidden');x.classList.remove('hidden')}else{im.classList.add('hidden');x.classList.add('hidden')}}
@@ -949,32 +1093,116 @@ $('bulkBtn').onclick=()=>{
 };
 
 /* ========== 一覧 ========== */
+// The list keeps its own category filter so sorting 未分類 does not change what home studies
+let listDeck=ALL, selMode=false; const sel=new Set();
+const listCards=()=>{const q=norm($('search').value||'');return db.cards.filter(c=>(listDeck===ALL||c.deck===listDeck)&&(!q||norm(c.front+c.back).includes(q)))};
 function renderList(){
-  const q=norm($('search').value||''), now=Date.now();
-  const cs=db.cards.filter(inDeck).filter(c=>!q||norm(c.front+c.back).includes(q));
-  $('listCount').textContent=`${cs.length}枚`+(db.deck!=='すべて'?`（${db.deck}）`:'');
+  if(listDeck!==ALL&&!db.decks.includes(listDeck))listDeck=ALL;
+  const now=Date.now(), cs=listCards();
+  const cnt=d=>db.cards.filter(c=>d===ALL||c.deck===d).length;
+  $('listDeck').innerHTML=[ALL,...deckOrder()].map(d=>`<option value="${esc(d)}" ${d===listDeck?'selected':''}>${esc(d)}（${cnt(d)}枚）</option>`).join('');
+  $('listCount').textContent=`${cs.length}枚`+(listDeck!==ALL?`（${listDeck}）`:'');
   $('list').innerHTML=cs.slice(0,300).map(c=>{
     const r=retention(c,now);
     const col=r==null?'var(--line)':r>.85?'var(--good)':r>.7?'var(--hard)':'var(--again)';
     const nx=c.state==='new'?'<span class="tag">未学習</span>':c.due<=now?'今日':fmtIvl(c.due-now)+'後';
-    return `<div class="item" data-ed="${c.id}">${c.img?`<img class="thumb" src="${c.img}" alt="">`:''}<div class="grow"><div class="t">${esc(c.front.slice(0,80))}</div><div class="s">${esc(c.back.slice(0,80))}</div></div>
-      <div style="text-align:right;font-size:12px;color:var(--sub);flex:none">${r==null?'':`<div class="meter"><i style="width:${r*100}%;background:${col}"></i></div>`+Math.round(r*100)+'% ・ '}${nx}</div></div>`}).join('');
-  $('list').querySelectorAll('[data-ed]').forEach(r=>r.onclick=()=>openEdit(r.dataset.ed));
+    const dk=listDeck===ALL?`<span class="tag" style="background:var(--soft);border:1px solid var(--line)">${esc(c.deck)}</span>`:'';
+    return `<div class="item ${selMode&&sel.has(c.id)?'pick':''}" data-ed="${c.id}">${selMode?`<input type="checkbox" tabindex="-1" ${sel.has(c.id)?'checked':''} aria-hidden="true">`:''}${c.img?`<img class="thumb" src="${c.img}" alt="">`:''}<div class="grow"><div class="t">${esc(c.front.slice(0,80))}</div><div class="s">${esc(c.back.slice(0,80))}${dk}</div></div>
+      <div style="text-align:right;font-size:12px;color:var(--sub);flex:none">${r==null?'':`<div class="meter"><i style="width:${r*100}%;background:${col}"></i></div>`+Math.round(r*100)+'% ・ '}${nx}</div></div>`}).join('')
+    +(cs.length>300?`<div class="hint" style="text-align:center">ほかに ${cs.length-300}枚（検索で絞れます）</div>`:'')
+    +(!cs.length?`<div class="hint" style="text-align:center;padding:24px 0">${listDeck===UNSORTED?'未分類のカードはありません。全部分けられました 🌱':'カードがありません'}</div>`:'');
+  $('list').querySelectorAll('[data-ed]').forEach(r=>r.onclick=()=>{
+    if(!selMode){openEdit(r.dataset.ed);return}
+    const id=r.dataset.ed; sel.has(id)?sel.delete(id):sel.add(id);
+    r.classList.toggle('pick',sel.has(id)); r.querySelector('input').checked=sel.has(id); renderSelBar()});
+  $('listHint').textContent=selMode?'':'カードを押すと、直したり消したりできます。';
+  renderSelBar();
 }
+$('listDeck').onchange=e=>{listDeck=e.target.value;sel.clear();renderList()};
+/* ---- 分ける（複数選んで分野を変える） ---- */
+function setSel(on){
+  selMode=on; sel.clear();
+  $('v-list').classList.toggle('sel',on); document.body.classList.toggle('selmode',on); $('selBar').classList.toggle('hidden',!on);
+  document.querySelector('nav.tabs').classList.toggle('hidden',on||['study','recall','insight'].includes(view));
+  $('selStart').textContent=on?'選ぶのをやめる':'選んで分ける';
+  $('selNew').classList.add('hidden'); $('selNew').value=''; $('selErr').textContent='';
+  $('selTo').innerHTML=''; $('selTo').dataset.for='';
+  if(view==='list')renderList();
+}
+// Move targets: every category except the one being shown, plus "make a new one"
+function fillSelTo(){
+  const keep=$('selTo').value, opts=deckOrder().filter(d=>d!==listDeck);
+  $('selTo').innerHTML=`<option value="" disabled ${keep?'':'selected'}>分野を選ぶ</option>`+opts.map(d=>`<option value="${esc(d)}" ${d===keep?'selected':''}>${esc(d)}</option>`).join('')+`<option value="__new" ${keep==='__new'?'selected':''}>＋ 新しい分野</option>`;
+}
+function renderSelBar(){
+  if(!selMode)return;
+  const n=sel.size, shown=listCards().length;
+  $('selInfo').textContent=n?`${n}枚を選んでいます`:'分けたいカードを押して選ぶ';
+  $('selN').textContent=`${n}枚を`;
+  $('selAll').textContent=n&&n>=shown?'選ぶのを全部外す':'すべて選ぶ';
+  if(!$('selTo').options.length||$('selTo').dataset.for!==listDeck+'|'+db.decks.join('|')){fillSelTo();$('selTo').dataset.for=listDeck+'|'+db.decks.join('|')}
+  $('selMove').disabled=!n||!$('selTo').value;
+}
+$('selStart').onclick=()=>setSel(!selMode);
+$('selEnd').onclick=()=>setSel(false);
+$('selAll').onclick=()=>{const cs=listCards();if(sel.size&&sel.size>=cs.length)sel.clear();else cs.forEach(c=>sel.add(c.id));renderList()};
+$('selTo').onchange=()=>{const nw=$('selTo').value==='__new';$('selNew').classList.toggle('hidden',!nw);$('selErr').textContent='';if(nw)$('selNew').focus();renderSelBar()};
+$('selNew').addEventListener('keydown',e=>{if(isEnter(e)){e.preventDefault();$('selMove').click()}});
+$('selMove').onclick=()=>{
+  if(!sel.size)return; let to=$('selTo').value;
+  if(to==='__new'){to=$('selNew').value.trim();const e=createDeck(to);if(e){$('selErr').textContent=e;return}}
+  if(!to)return;
+  const n=moveCards([...sel],to); sel.clear();
+  $('selNew').classList.add('hidden'); $('selNew').value=''; $('selErr').textContent=''; $('selTo').dataset.for='';
+  toast(`${n}枚を「${to}」へ移しました`); renderList();
+};
 function delCard(id){
   const c=db.cards.find(x=>x.id===id); if(!c||!confirm(`「${c.front.slice(0,30)}」を削除しますか？`))return false;
   db.cards=db.cards.filter(x=>x.id!==id); save(); if(view==='list')renderList(); return true;
 }
 let editId=null, editAfter=null;
-function openEdit(id,after){const c=db.cards.find(x=>x.id===id);if(!c)return;editId=id;editAfter=after||null;$('edFront').value=c.front;$('edBack').value=c.back;$('editModal').classList.add('on')}
+function openEdit(id,after){const c=db.cards.find(x=>x.id===id);if(!c)return;editId=id;editAfter=after||null;$('edFront').value=c.front;$('edBack').value=c.back;$('edDeck').innerHTML=deckOptions(c.deck);$('editModal').classList.add('on')}
 function closeEdit(){$('editModal').classList.remove('on');editId=null}
 $('edCancel').onclick=closeEdit;
 $('editModal').onclick=e=>{if(e.target===$('editModal'))closeEdit()};
 $('edSave').onclick=()=>{const c=db.cards.find(x=>x.id===editId);const f=$('edFront').value.trim(),b=$('edBack').value.trim();
   if((!f&&!c.img)||(!b&&!c.bimg)){toast('表と裏を入れてください');return}
-  c.front=f;c.back=b;save();closeEdit();toast('保存しました');if(view==='list')renderList();if(editAfter)editAfter()};
+  c.front=f;c.back=b;if($('edDeck').value)c.deck=$('edDeck').value;save();closeEdit();toast('保存しました');if(view==='list')renderList();if(editAfter)editAfter()};
 $('edDel').onclick=()=>{const id=editId;closeEdit();if(delCard(id)&&editAfter)editAfter()};
 $('search').oninput=renderList;
+/* ---- 分野を整える（名前の変更・追加・削除） ---- */
+let dmAsk=null; // {name, kind:'del'|'merge', to}
+function openDeckModal(){dmAsk=null;$('dmErr').textContent='';$('dmNew').value='';renderDeckModal();$('deckModal').classList.add('on')}
+function closeDeckModal(){$('deckModal').classList.remove('on');if(view==='home')renderHome();if(view==='list')renderList();if(view==='add')fillAddDeck($('addDeck').value)}
+function renderDeckModal(){
+  const cnt=d=>db.cards.filter(c=>c.deck===d).length;
+  $('dmList').innerHTML=deckOrder().map(d=>{
+    if(d===UNSORTED)return `<div class="dm-row"><b class="grow">未分類</b><span class="hint" style="margin:0">${cnt(d)}枚 ・ あとで分ける置き場（消せません）</span></div>`;
+    if(dmAsk&&dmAsk.name===d)return dmAsk.kind==='del'
+      ?`<div class="dm-row ask"><span class="grow">「${esc(d)}」を消しますか？中の ${cnt(d)}枚は「未分類」に移ります（カードと覚え具合は消えません）。</span><button class="btn sm" data-yes>消す</button><button class="btn plain sm" data-no>やめる</button></div>`
+      :`<div class="dm-row ask"><span class="grow">「${esc(dmAsk.to)}」はもうあります。「${esc(d)}」の ${cnt(d)}枚を「${esc(dmAsk.to)}」にまとめますか？</span><button class="btn sm" data-yes>まとめる</button><button class="btn plain sm" data-no>やめる</button></div>`;
+    return `<div class="dm-row" data-d="${esc(d)}"><input type="text" value="${esc(d)}" aria-label="分野の名前" enterkeyhint="done"><span class="hint" style="margin:0;flex:none">${cnt(d)}枚</span><button class="btn plain sm" data-ren disabled>変更</button><button class="x" data-del>消す</button></div>`}).join('');
+  $('dmList').querySelectorAll('.dm-row[data-d]').forEach(r=>{
+    const d=r.dataset.d, inp=r.querySelector('input'), ren=r.querySelector('[data-ren]');
+    inp.oninput=()=>{ren.disabled=inp.value.trim()===d||!inp.value.trim()};
+    const go=()=>{const to=inp.value.trim();if(to===d)return;
+      if(db.decks.includes(to)&&to!==UNSORTED){dmAsk={name:d,kind:'merge',to};$('dmErr').textContent='';renderDeckModal();return}
+      const e=renameDeck(d,to);$('dmErr').textContent=e;if(!e){toast(`「${d}」を「${to}」に変えました`);renderDeckModal()}};
+    ren.onclick=go; inp.addEventListener('keydown',e=>{if(isEnter(e)){e.preventDefault();go()}});
+    r.querySelector('[data-del]').onclick=()=>{dmAsk={name:d,kind:'del'};$('dmErr').textContent='';renderDeckModal()};
+  });
+  const ask=$('dmList').querySelector('.ask');
+  if(ask){ask.querySelector('[data-no]').onclick=()=>{dmAsk=null;renderDeckModal()};
+    ask.querySelector('[data-yes]').onclick=()=>{const a=dmAsk;dmAsk=null;
+      if(a.kind==='del'){const n=deleteDeck(a.name);toast(`「${a.name}」を消しました（${n}枚は未分類へ）`)}
+      else{renameDeck(a.name,a.to);toast(`「${a.name}」を「${a.to}」にまとめました`)}
+      renderDeckModal()}}
+}
+function dmAddNew(){const n=$('dmNew').value.trim(),e=createDeck(n);$('dmErr').textContent=e;if(!e){$('dmNew').value='';toast(`分野「${n}」を作りました`);renderDeckModal()}}
+$('dmAdd').onclick=dmAddNew;
+$('dmNew').addEventListener('keydown',e=>{if(isEnter(e)){e.preventDefault();dmAddNew()}});
+$('dmClose').onclick=closeDeckModal;
+$('deckModal').onclick=e=>{if(e.target===$('deckModal'))closeDeckModal()};
 
 /* ========== 設定 ========== */
 function renderSet(){
@@ -1054,12 +1282,14 @@ const api=(path,o={})=>fetch(path,{...o,headers:{'X-Wasurena':'1',...(o.body?{'C
 function importData(o){
   if(!o||!Array.isArray(o.cards))throw new Error('bad');
   const cards=o.cards.filter(c=>c&&typeof c.front==='string'&&typeof c.back==='string').map(c=>{
-    const n={state:'new',S:0,D:0,due:0,last:0,reps:0,lapses:0,created:Date.now(),deck:'英単語',...c,id:c.id||uid()};
+    const n={state:'new',S:0,D:0,due:0,last:0,reps:0,lapses:0,created:Date.now(),...c,id:c.id||uid()};
+    n.deck=typeof n.deck==='string'&&n.deck.trim()&&n.deck!==ALL?n.deck.trim():UNSORTED; // old backups without a category land in 未分類
     if(!['new','learning','review'].includes(n.state)||(n.state!=='new'&&!(n.S>0&&n.D>0&&n.last>0)))Object.assign(n,{state:'new',S:0,D:0,due:0,last:0});
     return n});
   if(!cards.length)throw new Error('empty');
-  return ()=>{const keep={aiQueue:db.aiQueue,aiReady:db.aiReady};merge({...o,...keep,cards,set:o.set&&typeof o.set==='object'?o.set:{},days:o.days&&typeof o.days==='object'?o.days:{},deck:'すべて'});
-    db.decks=[...new Set([...(Array.isArray(o.decks)?o.decks.filter(d=>typeof d==='string'):[]),...cards.map(c=>c.deck)])];
+  return ()=>{const keep={aiQueue:db.aiQueue,aiReady:db.aiReady};
+    merge({...o,...keep,cards,decks:Array.isArray(o.decks)?o.decks:[],recalls:Array.isArray(o.recalls)?o.recalls:[],set:o.set&&typeof o.set==='object'?o.set:{},days:o.days&&typeof o.days==='object'?o.days:{},deck:ALL});
+    [...(db.aiQueue||[]),...(db.aiReady||[])].forEach(j=>{if(!db.decks.includes(j.deck))j.deck=UNSORTED}); // pending AI jobs may point at a category the backup lacks
     save();toast('読み込みました');show('home')};
 }
 const forBackup=()=>{const {aiQueue,aiReady,aiErr,...rest}=db;return rest}; // 預かり中の AI 依頼（写真入り）は端末だけに置く
