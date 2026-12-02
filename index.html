@@ -79,7 +79,7 @@ html[data-time=night] .hero .orb::after{content:"";position:absolute;width:64px;
 .bars div:first-child span:last-child{color:var(--ink);font-weight:700}
 @keyframes grow{from{transform:scaleY(0)}}
 label.f{display:block;font-size:.82rem;color:var(--sub);margin:12px 0 4px}
-input[type=text],input[type=search],textarea,select{width:100%;border:1.5px solid var(--line);background:var(--soft);border-radius:14px;padding:12px 14px;font-size:16px;outline:none;transition:border-color .2s,background .2s}
+input[type=text],input[type=search],input[type=time],textarea,select{width:100%;border:1.5px solid var(--line);background:var(--soft);border-radius:14px;padding:12px 14px;font-size:16px;outline:none;transition:border-color .2s,background .2s}
 input[type=text]:focus,textarea:focus,select:focus{border-color:var(--ink);background:#fff}
 select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%);background-position:calc(100% - 20px) 52%,calc(100% - 14px) 52%;background-size:6px 6px;background-repeat:no-repeat;padding-right:34px}
 input[type=range]{accent-color:var(--ink)}
@@ -252,6 +252,39 @@ body.selmode .toast,body.sortmode .toast{bottom:calc(170px + env(safe-area-inset
 .card.leaf .seg{background:rgba(255,255,255,.55)}
 #batchGate .btn{margin-top:8px}
 .memo-face .a{animation:none}
+/* 記憶の地図・予定表 */
+.mlegend{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:10px 0 12px;font-size:.8rem}
+.mlegend span{display:flex;align-items:center;gap:6px;min-width:0;line-height:1.3}
+.mlegend i{width:14px;height:14px;border-radius:4px;flex:none}
+.mlegend small{display:block;color:var(--sub);font-size:.68rem}
+.mlegend b{margin-left:auto;font-family:var(--round);font-weight:900;font-size:1rem;font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(22px,1fr));gap:4px}
+.tile{aspect-ratio:1;border:0;border-radius:6px;padding:0;min-width:0;transition:transform .2s var(--pop)}
+.tile:active{transform:scale(.8)}
+.cal{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:2px;align-items:end;height:126px;margin-top:4px}
+.cal button{border:0;background:none;padding:2px 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%;font-size:.68rem;color:var(--sub);border-radius:8px;min-width:0;line-height:1.15;font-variant-numeric:tabular-nums}
+.cal button i{display:block;width:72%;max-width:18px;background:var(--ink);border-radius:5px 5px 2px 2px;min-height:3px;transform-origin:bottom;animation:grow .6s var(--pop) both}
+.cal button:first-child i{background:#f07a4a}
+.cal button:first-child span:last-child{color:var(--ink);font-weight:700}
+.cal button.on{background:var(--sky)}
+.cal button.z i{background:var(--line)}
+.chip{display:inline-block;background:var(--soft);border-radius:99px;padding:3px 10px;margin:6px 6px 0 0;font-size:.8rem}
+.chip b{font-family:var(--round);font-weight:900}
+.risk{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:var(--soft);border-radius:14px;padding:10px 12px;margin-top:8px;min-height:52px}
+.card.peach .risk{background:#fff}
+.risk>span{min-width:0}
+.risk b{display:block;font-weight:700;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.risk small{display:block;font-size:.76rem;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.risk .pc{flex:none;text-align:right;max-width:44%}
+.risk .pc b{font-family:var(--round);font-weight:900;font-size:1.05rem}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+.dot.r{background:var(--again)} .dot.y{background:var(--hard)} .dot.g{background:var(--good)}
+/* 1枚の忘却曲線（下から出るシート） */
+.cvq{font-family:var(--round);font-weight:900;font-size:1.35rem;line-height:1.35;margin-top:10px;word-break:break-word;white-space:pre-wrap}
+.cvnow{font-family:var(--round);font-weight:900;font-size:2.6rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.cvnow small{font-size:1.1rem;margin:0 2px}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{from{transform:scale(1);opacity:.6}to{transform:scale(3.4);opacity:0}}
 .hidden{display:none !important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
 </style>
@@ -303,6 +336,7 @@ body.selmode .toast,body.sortmode .toast{bottom:calc(170px + env(safe-area-inset
       <h2>これから7日間の復習</h2>
       <div class="bars" id="forecast"></div>
       <div class="hint">「忘れかけ」の日に合わせて出題します。濃いオレンジが今日（期限切れを含む）。</div>
+      <button class="btn plain wide" id="goMem" style="margin-top:10px">記憶の地図・予定表を見る</button>
     </div>
     <div class="card sky">
       <h2>思い出す練習とふり返り</h2>
@@ -438,7 +472,7 @@ body.selmode .toast,body.sortmode .toast{bottom:calc(170px + env(safe-area-inset
     </div>
     <div class="sortme hidden" id="sortList"></div>
     <div id="list"></div>
-    <div class="hint" style="text-align:center" id="listHint">カードを押すと、直したり消したりできます。</div>
+    <div class="hint" style="text-align:center" id="listHint">カードを押すと、覚え具合の曲線が見られます（直す・消すもここから）。</div>
     <div class="selbar hidden" id="selBar">
       <div class="row"><b class="grow" id="selInfo">分けたいカードを押して選ぶ</b><button class="btn plain sm" id="selAll">すべて選ぶ</button><button class="btn plain sm" id="selEnd">終わる</button></div>
       <div class="row" style="margin-top:8px;flex-wrap:nowrap"><span id="selN" style="flex:none">0枚を</span><select id="selTo"></select><button class="btn" id="selMove" style="flex:none">へ移す</button></div>
@@ -520,6 +554,46 @@ body.selmode .toast,body.sortmode .toast{bottom:calc(170px + env(safe-area-inset
     <div class="card">
       <h2>よく忘れるカード</h2>
       <div id="weakList"></div>
+    </div>
+  </section>
+
+  <!-- MEMORY (記憶の地図・予定表) -->
+  <section id="v-mem" class="hidden">
+    <div class="study-top"><button class="x" id="memBack" title="戻る">✕</button><span class="grow">記憶の地図・予定表</span><span id="memClock"></span></div>
+    <div class="head" style="background:var(--leaf)">
+      <h1>いま、どれくらい覚えている？</h1>
+      <p id="memSum"></p>
+      <select id="memDeck" aria-label="分野で絞る" style="margin-top:12px;background-color:#fff;border-color:transparent"></select>
+    </div>
+    <div class="card">
+      <h2>記憶の地図</h2>
+      <div class="hint" style="margin-top:0">1マスが1枚のカード。色は「いまの記憶率」で、時間がたつと少しずつ変わります。押すと、そのカードの忘却曲線が見られます。</div>
+      <div class="mlegend" id="memLegend"></div>
+      <div class="tiles" id="memTiles"></div>
+      <label class="chk"><input type="checkbox" id="memNew"><span>まだ学習していないカードも灰色で並べる</span></label>
+    </div>
+    <div class="card peach">
+      <h2>危ない順</h2>
+      <div class="hint" style="margin-top:0" id="memRiskSum"></div>
+      <button class="btn wide" id="memRed" style="margin-top:10px"></button>
+      <div id="memRisk"></div>
+      <button class="more hidden" id="memMore"></button>
+    </div>
+    <div class="card">
+      <h2>復習の予定表（14日）</h2>
+      <div class="hint" style="margin-top:0" id="memCalSum"></div>
+      <div class="cal" id="memCal"></div>
+      <div id="memToday" style="margin-top:8px"></div>
+      <div id="memDayList"></div>
+    </div>
+    <div class="card sky">
+      <h2>復習の時刻にお知らせ</h2>
+      <div class="hint" style="margin-top:0">ホーム画面のアプリは、閉じている間はお知らせを出せません。そのかわり、復習の予定をカレンダーに入れておくと、その時刻にカレンダーが知らせてくれます（すべての分野の合計）。</div>
+      <label class="f" for="memAtIn">お知らせの時刻</label>
+      <input type="time" id="memAtIn" value="08:00" style="background:#fff;border-color:transparent">
+      <button class="btn wide" id="icsBtn" style="margin-top:10px"></button>
+      <a class="btn ghost wide" id="gcalBtn" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:8px"></a>
+      <div class="hint" id="icsNote"></div>
     </div>
   </section>
 
@@ -612,6 +686,27 @@ body.selmode .toast,body.sortmode .toast{bottom:calc(170px + env(safe-area-inset
     <button class="btn plain wide" id="dmClose" style="margin-top:8px">閉じる</button>
   </div>
 </div>
+<div class="modal" id="cvModal">
+  <div class="sheet" role="dialog" aria-label="カードの忘却曲線">
+    <div class="row" style="gap:6px"><span class="tag" id="cvDeck"></span><span class="tag" id="cvState" style="background:var(--soft)"></span></div>
+    <div class="cvq" id="cvFront"></div>
+    <div class="hint" id="cvBack" style="margin-top:2px;white-space:pre-wrap"></div>
+    <div id="cvBody">
+      <div class="row" style="margin-top:12px;align-items:center;flex-wrap:nowrap"><div class="cvnow grow" id="cvNow"></div><i class="dot" id="cvDot" style="width:18px;height:18px"></i></div>
+      <div class="retention-now" id="cvNext" style="color:var(--ink);font-weight:700"></div>
+      <div class="hint" id="cvLight" style="margin-top:2px"></div>
+      <svg class="curve" id="cvSvg" viewBox="0 0 340 158" style="margin-top:8px" role="img" aria-label="忘却曲線"></svg>
+      <div class="curve-legend">
+        <span><i style="background:var(--ink)"></i>いまの曲線</span>
+        <span><i style="background:color-mix(in srgb,var(--good) 50%,#fff)"></i>予定どおり復習したら</span>
+        <span><i style="background:var(--faint)"></i>これまで</span>
+        <span><i style="background:repeating-linear-gradient(90deg,var(--again) 0 3px,transparent 3px 6px)"></i>目標</span>
+      </div>
+    </div>
+    <div class="hint hidden" id="cvNew">まだ学習していないカードです。1回学習すると、ここに忘却曲線が出ます。</div>
+    <div class="row" style="margin-top:14px"><button class="btn plain" id="cvEdit">直す・消す</button><span class="grow"></span><button class="btn" id="cvClose">閉じる</button></div>
+  </div>
+</div>
 
 <script>
 'use strict';
@@ -671,7 +766,7 @@ function fmtIvl(ms){
 const KEY='wasurena.v1';
 // Categories ("分野" on screen) are still stored as `deck` so old data and backups keep working.
 const ALL='すべて', UNSORTED='未分類';
-const DEF=()=>({aiQueue:[],aiReady:[],cards:[],decks:[UNSORTED,'英単語'],set:{ret:90,newPerDay:20,restEvery:10,typing:false,reviewCap:150,autoSpeak:false,k:1,batchN:10},days:{},deck:ALL,log:[],recalls:[]});
+const DEF=()=>({aiQueue:[],aiReady:[],cards:[],decks:[UNSORTED,'英単語'],set:{ret:90,newPerDay:20,restEvery:10,typing:false,reviewCap:150,autoSpeak:false,k:1,batchN:10,remindAt:'08:00'},days:{},deck:ALL,log:[],recalls:[]});
 let db=DEF();
 function merge(o){const d=DEF();db={...d,...o,set:{...d.set,...(o.set||{})}};['log','recalls','cards'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});normDecks()}
 // Cards without a category go to 未分類; the deck list always holds 未分類 and every category a card uses.
@@ -766,16 +861,16 @@ function speak(text){
 }
 
 /* ========== 画面切り替え ========== */
-let view='home'; const FULL=['study','recall','insight','sort','batch']; // screens without the bottom tabs
+let view='home'; const FULL=['study','recall','insight','sort','batch','mem']; // screens without the bottom tabs
 function show(v){
   if(v!=='study')stopVoice();
   view=v;
   if(v!=='list')setSel(false);
-  ['home','study','add','list','set','recall','insight','sort','batch'].forEach(k=>$('v-'+k).classList.toggle('hidden',k!==v));
+  ['home','study','add','list','set','recall','insight','sort','batch','mem'].forEach(k=>$('v-'+k).classList.toggle('hidden',k!==v));
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   const full=FULL.includes(v);
   document.querySelector('nav.tabs').classList.toggle('hidden',full||selMode); document.body.classList.toggle('studying',full); document.body.classList.toggle('sortmode',v==='sort');
-  if(v==='home')renderHome(); if(v==='add')renderAdd(); if(v==='list')renderList(); if(v==='set')renderSet(); if(v==='insight'){renderInsight();renderWeak()} if(v==='sort')renderSort();
+  if(v==='home')renderHome(); if(v==='add')renderAdd(); if(v==='list')renderList(); if(v==='set')renderSet(); if(v==='insight'){renderInsight();renderWeak()} if(v==='sort')renderSort(); if(v==='mem')renderMem();
   window.scrollTo(0,0);
 }
 document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='list')listDeck=db.deck;show(b.dataset.v)});
@@ -838,7 +933,7 @@ function renderHome(){
   document.documentElement.dataset.time=h>=18||h<4?'night':h>=11?'noon':'morning';
   $('hi').textContent=`${h>=18||h<4?'こんばんは':h>=11?'こんにちは':'おはようございます'}　${d.getMonth()+1}月${d.getDate()}日（${'日月火水木金土'[d.getDay()]}）`;
   $('heroTitle').innerHTML=!db.cards.length?'覚えたいことを、<br>入れてみよう。':due+nw?'忘れかける前に、<br>思い出そう。':'今日はここまで。<br>また明日。';
-  renderReady(); renderBatchCard();
+  renderReady(); renderBatchCard(); setBadge();
 }
 $('startBtn').onclick=startStudy;
 $('loadSample').onclick=()=>{
@@ -871,7 +966,9 @@ function tickTimer(){
   $('timer').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
   if(s>=90*60&&!S0.warned90){S0.warned90=true;toast('90分たちました。20分、スマホを見ずに休むと今日の分がまとめて定着します',6000)}
 }
+const onlySoon=(now,skip)=>{const set=new Set(S0.ids);return db.cards.filter(c=>set.has(c.id)&&c!==skip&&c.state==='learning'&&c.due<=now+LEARN_AHEAD).sort((a,b)=>a.due-b.due)};
 function pickNext(){
+  if(S0.only){const id=S0.newQ.shift();if(id)return db.cards.find(c=>c.id===id)||pickNext();return onlySoon(Date.now())[0]||null} // the chosen cards, then any that came back as 忘れた
   if(S0.batch){
     if(!S0.newQ.length&&S0.retry.length&&!S0.round2){S0.round2=true;S0.newQ=shuffle(S0.retry);S0.retry=[];toast(`忘れた ${S0.newQ.length}枚を、もう一度`)}
     const id=S0.newQ.shift(); return id?db.cards.find(c=>c.id===id)||pickNext():null;
@@ -885,6 +982,7 @@ function pickNext(){
   return soon[0]||null;
 }
 function remaining(){
+  if(S0.only)return S0.newQ.length+onlySoon(Date.now(),S0.cur).length; // the card on screen is counted by the caller
   if(S0.batch)return S0.newQ.length+(S0.round2?0:S0.retry.length);
   const now=Date.now(), cs=db.cards.filter(inDeck);
   return cs.filter(c=>c.state!=='new'&&(c.due<=now||(c.state==='learning'&&c.due<=now+LEARN_AHEAD))).length+S0.newQ.length;
@@ -897,7 +995,7 @@ function nextCard(){
 function renderCard(c){
   stopVoice();
   $('undoBtn').classList.toggle('hidden',!S0.undo.length);
-  const left=remaining()+(S0.batch||c.state==='new'?1:0); // 出題中の新カードは列から抜けている
+  const left=remaining()+(S0.batch||S0.only||c.state==='new'?1:0); // 出題中の新カードは列から抜けている
   const tot=Math.max(S0.total,S0.done+left);
   $('progBar').style.width=(S0.done/tot*100)+'%';
   $('progText').textContent=`残り ${left}`;
@@ -1003,7 +1101,8 @@ function finishStudy(){
   clearInterval(S0.tick); stopVoice(); if(voiceMode())say('今日の分はおしまいです。おつかれさまでした');
   $('studyBody').classList.add('hidden'); $('studyDone').classList.remove('hidden');
   $('progBar').style.width='100%'; $('progText').textContent='';
-  $('doneTitle').textContent=S0.batch?'テストおわり':'今日の分はおしまい';
+  $('doneTitle').textContent=S0.batch?'テストおわり':S0.only?'赤のカードはおしまい':'今日の分はおしまい';
+  $('backHome').textContent=S0.only?'記憶の地図へ':'ホームへ';
   $('batchNext').classList.toggle('hidden',!S0.batch); $('backHome').classList.toggle('plain',!!S0.batch);
   if(S0.batch){autoBackup();finishBatch();return}
   const now=Date.now(), cs=db.cards.filter(inDeck);
@@ -1019,8 +1118,8 @@ document.querySelectorAll('#grades button').forEach(b=>b.onclick=()=>grade(+b.da
 $('curveBox').ontoggle=()=>{if(db.set.showCurve!==$('curveBox').open){db.set.showCurve=$('curveBox').open;save()}};
 $('undoBtn').onclick=undo;
 $('speakBtn').onclick=()=>S0?.cur&&speak(S0.cur.front);
-$('quitStudy').onclick=()=>{clearInterval(S0?.tick);if(restTimer){clearInterval(restTimer);$('restOv').classList.remove('on')}show('home')};
-$('backHome').onclick=()=>show('home');
+$('quitStudy').onclick=()=>{clearInterval(S0?.tick);if(restTimer){clearInterval(restTimer);$('restOv').classList.remove('on')}show(S0?.only?'mem':'home')};
+$('backHome').onclick=()=>show(S0?.only?'mem':'home');
 document.addEventListener('keydown',e=>{
   if(view!=='study'||e.isComposing||e.keyCode===229||e.target===$('typeIn'))return;
   if($('restOv').classList.contains('on')){if(e.key==='Escape'||e.key===' '){e.preventDefault();rest.end()}return}
@@ -1256,10 +1355,10 @@ function renderList(){
     +(cs.length>300?`<div class="hint" style="text-align:center">ほかに ${cs.length-300}枚（検索で絞れます）</div>`:'')
     +(!cs.length?`<div class="hint" style="text-align:center;padding:24px 0">${listDeck===UNSORTED?'未分類のカードはありません。全部分けられました 🌱':'カードがありません'}</div>`:'');
   $('list').querySelectorAll('[data-ed]').forEach(r=>r.onclick=()=>{
-    if(!selMode){openEdit(r.dataset.ed);return}
+    if(!selMode){openCv(r.dataset.ed);return}
     const id=r.dataset.ed; sel.has(id)?sel.delete(id):sel.add(id);
     r.classList.toggle('pick',sel.has(id)); r.querySelector('input').checked=sel.has(id); renderSelBar()});
-  $('listHint').textContent=selMode?'':'カードを押すと、直したり消したりできます。';
+  $('listHint').textContent=selMode?'':'カードを押すと、覚え具合の曲線が見られます（直す・消すもここから）。';
   if(listDeck===UNSORTED||sortState())renderSortEntry($('sortList'),false); else $('sortList').classList.add('hidden');
   renderSelBar();
 }
@@ -1848,6 +1947,180 @@ function renderWeak(){
 }
 $('goInsight').onclick=()=>show('insight');
 $('insightBack').onclick=()=>show('home');
+
+/* ========== 記憶の地図・予定表 ========== */
+// Everything here is read-only: colours and counts come from retention() at this moment, nothing is written to the cards.
+let memDeck=ALL, memNew=false, memAt=0;
+const tgt=()=>db.set.ret/100, pc=v=>Math.round(v*100);
+const memCards=()=>db.cards.filter(c=>memDeck===ALL||c.deck===memDeck);
+// Bins by retention now: 0 ≥95%, 1 target–95%, 2 (target−5pt)–target, 3 50%–(target−5pt), 4 <50%, 5 not studied yet
+function memBin(r){if(r==null)return 5;const t=tgt(),hi=Math.max(t,.95);return r>=hi?0:r>=t?1:r>=t-.05?2:r>=.5?3:4}
+function binInfo(){const t=tgt(),hi=Math.max(t,.95);return [
+  ['しっかり',`${pc(hi)}%以上`,'#1f8f5c'],['大丈夫',`${pc(t)}〜${pc(hi)}%`,'#79cfa2'],['そろそろ',`${pc(t)-5}〜${pc(t)}%`,'#e0a514'],
+  ['忘れかけ',`50〜${pc(t)-5}%`,'#f07a4a'],['ほぼ忘れた','50%未満','#e5484d'],['未学習','','#dfe2e8']]}
+function setBadge(){try{if(!navigator.setAppBadge)return;const now=Date.now(),n=db.cards.filter(c=>c.state!=='new'&&c.due<=now).length;(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}catch(e){}}
+function renderMem(){
+  if(memDeck!==ALL&&!db.decks.includes(memDeck))memDeck=ALL;
+  memAt=Date.now(); const now=memAt, all=memCards(), info=binInfo();
+  $('memDeck').innerHTML=[ALL,...deckOrder()].map(d=>`<option value="${esc(d)}" ${d===memDeck?'selected':''}>${d===ALL?'すべての分野':esc(d)}</option>`).join('');
+  const rs=new Map(all.map(c=>[c.id,retention(c,now)]));
+  const studied=all.filter(c=>rs.get(c.id)!=null).sort((a,b)=>rs.get(a.id)-rs.get(b.id)), fresh=all.filter(c=>rs.get(c.id)==null);
+  const n=[0,0,0,0,0,fresh.length]; studied.forEach(c=>n[memBin(rs.get(c.id))]++);
+  const avg=studied.length?studied.reduce((s,c)=>s+rs.get(c.id),0)/studied.length:0;
+  $('memSum').textContent=studied.length?`学習したカード ${studied.length}枚 ・ 平均の記憶率 ${pc(avg)}% ・ 目標 ${db.set.ret}%`:'まだ学習したカードがありません';
+  $('memClock').textContent=`${new Date(now).getHours()}:${String(new Date(now).getMinutes()).padStart(2,'0')} 時点`;
+  $('memLegend').innerHTML=info.map(([a,b,col],i)=>`<span><i style="background:${col}"></i><span>${a}${b?`<small>${b}</small>`:''}</span><b>${n[i]}</b></span>`).join('');
+  const tiles=[...studied,...(memNew?fresh:[])];
+  $('memTiles').innerHTML=tiles.map(c=>{const r=rs.get(c.id),b=memBin(r);return `<button class="tile" data-cv="${c.id}" data-b="${b}" style="background:${info[b][2]}" title="${esc(clip(c.front,30))}${r==null?'（未学習）':` ${pc(r)}%`}" aria-label="${esc(clip(c.front,30))}"></button>`}).join('')
+    ||'<div class="hint" style="grid-column:1/-1">まだ学習したカードがありません。ホームの「はじめる」で学ぶと、ここに並びます。</div>';
+  $('memNew').checked=memNew;
+  renderRisk(studied,rs,now); renderCal(all,now); renderRemind(now);
+  setBadge();
+}
+// One calendar event per day with reviews (all categories), at the chosen time; today only if that time is still ahead
+function remindPlan(now=Date.now()){
+  const [h,m]=(db.set.remindAt||'08:00').split(':').map(Number), ds=dayStart(now);
+  return schedule(db.cards,now).map((d,i)=>{const dt=new Date(ds+i*DAY+DAY/2);dt.setHours(h,m,0,0);return {at:dt.getTime(),n:d.length}}).filter(p=>p.n&&p.at>now);
+}
+const icsTime=t=>new Date(t).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+const icsEsc=s=>String(s).replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+const icsFold=l=>{let o='',n=0;for(const ch of l){const b=new TextEncoder().encode(ch).length;if(n+b>74){o+='\r\n ';n=1}o+=ch;n+=b}return o}; // lines over 75 bytes continue with a space
+const appUrl=()=>location.origin+location.pathname;
+function icsText(now=Date.now()){
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//wasurena//ja','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:ワスレナ'];
+  remindPlan(now).forEach(p=>{const d=new Date(p.at), day=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0'), title=`ワスレナ：復習 ${p.n}枚`;
+    L.push('BEGIN:VEVENT',`UID:wasurena-${day}@wasurena`,`DTSTAMP:${icsTime(now)}`,`DTSTART:${icsTime(p.at)}`,`DTEND:${icsTime(p.at+15*MIN)}`,`SUMMARY:${icsEsc(title)}`,
+      `DESCRIPTION:${icsEsc('忘れかけたカードを思い出す時間です。'+appUrl())}`,`URL:${appUrl()}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsEsc(title)}`,'TRIGGER:PT0M','END:VALARM','END:VEVENT')});
+  L.push('END:VCALENDAR'); return L.map(icsFold).join('\r\n')+'\r\n';
+}
+function renderRemind(now){
+  const plan=remindPlan(now), p=plan[0], g=$('gcalBtn');
+  $('memAtIn').value=db.set.remindAt||'08:00';
+  $('icsBtn').textContent=plan.length?`${plan.length}日分の予定をカレンダーに入れる`:'14日間に入れる予定がありません'; $('icsBtn').disabled=!plan.length;
+  g.classList.toggle('hidden',!p);
+  if(p){const d=new Date(p.at);g.textContent=`Googleカレンダーへ（${d.getMonth()+1}/${d.getDate()}・${p.n}枚）`;
+    g.href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(`ワスレナ：復習 ${p.n}枚`)+'&dates='+icsTime(p.at)+'/'+icsTime(p.at+15*MIN)+'&details='+encodeURIComponent('忘れかけたカードを思い出す時間です。'+appUrl())}
+  $('icsNote').textContent='入れた予定は今日の時点の枚数です。復習を進めると日にちが変わるので、ときどき入れ直すと正確になります。Googleカレンダーのボタンは、次の復習日の1日分だけです。';
+}
+$('memAtIn').onchange=e=>{db.set.remindAt=/^\d{2}:\d{2}$/.test(e.target.value)?e.target.value:'08:00';save();renderRemind(Date.now())};
+$('icsBtn').onclick=()=>{
+  const plan=remindPlan(); if(!plan.length){toast('この先14日間に復習の予定がありません');return}
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([icsText()],{type:'text/calendar'})); a.download='wasurena-review.ics';
+  document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+  toast(`${plan.length}日分の予定を書き出しました。開くとカレンダーに入ります`,4000);
+};
+// Lowest retention first, with a traffic light: red below target−5pt, yellow below target, green otherwise
+let memMore=false; const RISK_ROWS=12;
+function renderRisk(studied,rs,now){
+  const t=tgt(), cnt={r:0,y:0,g:0}; studied.forEach(c=>cnt[light(rs.get(c.id))]++);
+  $('memRiskSum').textContent=studied.length?`赤 ${cnt.r}枚 ・ 黄 ${cnt.y}枚 ・ 緑 ${cnt.g}枚（赤＝${pc(t)-5}%未満、黄＝${pc(t)}%未満）`:'';
+  $('memRed').textContent=cnt.r?`赤のカードをいま復習（${cnt.r}枚）`:'赤のカードはありません 🌱'; $('memRed').disabled=!cnt.r;
+  $('memRisk').innerHTML=studied.slice(0,memMore?studied.length:RISK_ROWS).map(c=>{const r=rs.get(c.id),l=light(r);
+    const nx=l==='g'?`あと${fmtLeft(daysTo(c,t,now))}で黄色`:l==='y'?`あと${fmtLeft(daysTo(c,t-.05,now))}で赤`:'いま復習どき';
+    return `<button class="risk" data-cv="${c.id}" data-l="${l}"><i class="dot ${l}"></i><span class="grow"><b>${esc(clip(c.front,40)||'（画像）')}</b><small>${esc(clip(c.back,40))}</small></span><span class="pc"><b>${pc(r)}%</b><small>${nx}</small></span></button>`}).join('');
+  $('memMore').classList.toggle('hidden',studied.length<=RISK_ROWS); $('memMore').textContent=memMore?'たたむ':`ほかの ${studied.length-RISK_ROWS}枚も見る`;
+}
+$('memMore').onclick=()=>{memMore=!memMore;renderMem()};
+// Red cards only, through the normal study screen and grading (FSRS updates as usual)
+$('memRed').onclick=()=>{const now=Date.now(),ids=memCards().filter(c=>{const r=retention(c,now);return r!=null&&light(r)==='r'}).sort((a,b)=>retention(a,now)-retention(b,now)).map(c=>c.id);
+  if(ids.length)beginStudy({only:true,ids,newQ:[...ids],total:ids.length})};
+// Reviews per day for the next 14 days (days turn over at 4am like the rest of the app; today includes overdue)
+function schedule(cs,now=Date.now()){const ds=dayStart(now),days=Array.from({length:14},()=>[]);
+  cs.forEach(c=>{if(c.state==='new')return;const i=Math.max(0,Math.floor((c.due-ds)/DAY));if(i<14)days[i].push(c)});return days}
+const hm=t=>{const d=new Date(t);return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
+let memDay=null;
+function renderCal(all,now){
+  const days=schedule(all,now), ds=dayStart(now), mx=Math.max(1,...days.map(d=>d.length)), wd='日月火水木金土', total=days.reduce((s,d)=>s+d.length,0);
+  const dateOf=i=>new Date(ds+i*DAY+DAY/2);
+  $('memCalSum').textContent=total?`これから14日間で、のべ ${total}枚の復習があります。棒を押すと、その日のカードが見られます。`:'これから14日間に復習の予定はありません。';
+  $('memCal').innerHTML=days.map((d,i)=>{const dt=dateOf(i);return `<button data-day="${i}" class="${i===memDay?'on':''} ${d.length?'':'z'}" aria-label="${dt.getMonth()+1}月${dt.getDate()}日 ${d.length}枚"><span>${d.length}</span><i style="height:${d.length/mx*70}px"></i><span>${i===0?'今日':dt.getDate()}<br>${wd[dt.getDay()]}</span></button>`}).join('');
+  // Today: what can be done now, then the rest of today by time (learning steps come back within minutes or hours)
+  const now0=days[0].filter(c=>c.due<=now).length, later=days[0].filter(c=>c.due>now).sort((a,b)=>a.due-b.due), groups=[];
+  later.forEach(c=>{const k=Math.ceil(c.due/(10*MIN))*10*MIN, g=groups[groups.length-1]; if(g&&g.k===k)g.n++; else groups.push({k,n:1})});
+  $('memToday').innerHTML=`<div class="retention-now">今日：いま復習できる <b>${now0}</b>枚${later.length?` ・ このあと ${later.length}枚`:''}</div>`+groups.map(g=>`<span class="chip"><b>${hm(g.k)}</b>に${g.n}枚</span>`).join('');
+  if(memDay==null){$('memDayList').innerHTML='';return}
+  const dt=dateOf(memDay), list=[...days[memDay]].sort((a,b)=>a.due-b.due);
+  $('memDayList').innerHTML=`<h2 style="margin:14px 0 0;font-size:1rem">${memDay===0?'今日':`${dt.getMonth()+1}月${dt.getDate()}日（${wd[dt.getDay()]}）`}の復習 ${list.length}枚</h2>`
+    +(list.map(c=>{const r=retention(c,now),l=light(r);return `<button class="risk" data-cv="${c.id}"><i class="dot ${l}"></i><span class="grow"><b>${esc(clip(c.front,40))}</b><small>${esc(c.deck)}</small></span><span class="pc"><b>${pc(r)}%</b><small>${c.due<=now?'いまできます':hm(c.due)+'ごろ'}</small></span></button>`}).join('')||'<div class="hint">この日は復習がありません。</div>');
+}
+$('memCal').onclick=e=>{const b=e.target.closest('[data-day]');if(!b)return;const i=+b.dataset.day;memDay=memDay===i?null:i;renderCal(memCards(),Date.now())};
+$('goMem').onclick=$('forecast').onclick=()=>show('mem');
+$('memBack').onclick=()=>{memDay=null;show('home')};
+$('memDeck').onchange=e=>{memDeck=e.target.value;renderMem()};
+$('memNew').onchange=e=>{memNew=e.target.checked;renderMem()};
+
+/* ---- 1枚ごとの曲線と「今ここ」 ---- */
+let cvId=null, cvGeo=null;
+const light=r=>{const t=tgt();return r<t-.05?'r':r<t?'y':'g'};
+// Days from now until this card's retention falls to r (negative once it is already below)
+const daysTo=(c,r,now)=>c.S*K()/F*(Math.pow(r,1/C)-1)-(now-c.last)/DAY;
+const fmtLeft=d=>fmtIvl(Math.max(d,1/1440)*DAY);
+const whenJa=t=>{const d=new Date(t);return `${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}時ごろ`};
+// Past teeth from the study log: each review starts a new decay whose stability is the S logged at the following review
+function cvHist(c){
+  const L=db.log.filter(l=>l.id===c.id).sort((a,b)=>a.t-b.t), seg=[];
+  for(let i=0;i+1<L.length;i++)if(L[i+1].S>0&&L[i+1].t>L[i].t)seg.push({a:L[i].t,b:L[i+1].t,S:L[i+1].S});
+  return seg;
+}
+// What happens if every next review is answered 覚えてた on time (the app's own preview(), card untouched)
+function cvProject(c,now,n){const out=[];let x={...c};for(let i=0;i<n;i++){const at=Math.max(x.due,now),y=preview(x,3,at);out.push({a:at,S:y.S});x=y}return out}
+function drawCv(c,now){
+  const t=tgt(), pr=cvProject(c,now,2), hist=cvHist(c), t0=c.last;
+  const tEnd=pr[1].a+(pr[1].a-pr[0].a)*.1, tS=hist.length?Math.max(hist[0].a,t0-(tEnd-t0)*.5):t0, span=Math.max(tEnd-tS,MIN);
+  const Rt=(tt,from,S)=>Rc((tt-from)/DAY,S), rNow=Rt(now,t0,c.S);
+  let lo=Math.min(t-.1,rNow-.05,...hist.filter(s=>s.b>=tS).map(s=>Rt(s.b,s.a,s.S)-.05)); lo=clamp(Math.floor(lo*10)/10,0,.8);
+  const X0=34,X1=330,Y0=22,Y1=130, x=tt=>X0+(tt-tS)/span*(X1-X0), y=r=>Y1-(clamp(r,lo,1)-lo)/(1-lo)*(Y1-Y0);
+  const path=(a,b,from,S)=>{a=Math.max(a,tS);b=Math.min(b,tEnd);if(b<=a)return '';let s='';for(let i=0;i<=48;i++){const tt=a+(b-a)*i/48;s+=(i?'L':'M')+x(tt).toFixed(1)+' '+y(Rt(tt,from,S)).toFixed(1)}return s};
+  const md=tt=>{const d=new Date(tt);return `${d.getMonth()+1}/${d.getDate()}`}, jump=(tt,r,st)=>`<line x1="${x(tt)}" x2="${x(tt)}" y1="${y(r)}" y2="${y(1)}" ${st}/>`;
+  let h='';
+  [...new Set([1,Math.round((1+lo)*5)/10,lo])].forEach(v=>{h+=`<line x1="${X0}" x2="${X1}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="2" y="${y(v)+4}" font-size="11" fill="var(--sub)">${pc(v)}%</text>`});
+  h+=`<line x1="${X0}" x2="${X1}" y1="${y(t)}" y2="${y(t)}" stroke="var(--again)" stroke-dasharray="3 3"/><text class="lb" x="${X1}" y="${y(t)+14}" text-anchor="end" font-size="11" fill="var(--again)">目標 ${pc(t)}%</text>`;
+  const past='fill="none" stroke="var(--faint)" stroke-width="1.8"';
+  hist.forEach(s=>{const p=path(s.a,s.b,s.a,s.S);if(p)h+=`<path d="${p}" ${past}/>`;if(s.b>=tS)h+=jump(s.b,Rt(s.b,s.a,s.S),'stroke="var(--faint)" stroke-width="1.8"')});
+  const ghost='fill="none" stroke="var(--good)" stroke-width="2.2" opacity=".45"';
+  h+=jump(pr[0].a,Rt(pr[0].a,t0,c.S),ghost)+`<path d="${path(pr[0].a,pr[1].a,pr[0].a,pr[0].S)}" ${ghost}/>`+jump(pr[1].a,Rt(pr[1].a,pr[0].a,pr[0].S),ghost)+`<path d="${path(pr[1].a,tEnd,pr[1].a,pr[1].S)}" ${ghost}/>`;
+  h+=`<path d="${path(t0,now,t0,c.S)}" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/>`;
+  if(pr[0].a>now)h+=`<path d="${path(now,pr[0].a,t0,c.S)}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 4"/>`;
+  const xd=x(Math.max(c.due,tS)), anc=xd>X1-40?'end':xd<X0+40?'start':'middle';
+  h+=`<line x1="${xd}" x2="${xd}" y1="${Y0-6}" y2="${Y1}" stroke="var(--ink2)" stroke-dasharray="2 3"/><text class="lb" x="${xd+(anc==='end'?-4:anc==='start'?4:0)}" y="${Y1-6}" text-anchor="${anc}" font-size="11.5" font-weight="700" fill="var(--ink)">ここで復習</text>`;
+  h+=`<text x="${X0}" y="${Y1+18}" font-size="11" fill="var(--sub)">${md(tS)}</text><text x="${X1}" y="${Y1+18}" text-anchor="end" font-size="11" fill="var(--sub)">${md(tEnd)}</text>`;
+  if(xd>X0+52&&xd<X1-52)h+=`<text x="${xd}" y="${Y1+18}" text-anchor="middle" font-size="11" fill="var(--ink2)">${md(c.due)}</text>`;
+  h+=`<circle id="cvRing" class="pulse" r="5" fill="var(--accent)"/><circle id="cvPt" r="5.5" fill="var(--accent)" stroke="#fff" stroke-width="2"/><text id="cvLb" class="lb" font-size="12" font-weight="700" fill="var(--accent)">今ここ</text>`;
+  $('cvSvg').innerHTML=h; cvGeo={x,y,until:pr[0].a>now?pr[0].a:now+20*MIN,X1}; // overdue: the dot just keeps sliding right
+}
+function tickCv(){
+  const c=db.cards.find(x=>x.id===cvId); if(!c){closeCv();return}
+  const now=Date.now(), r=retention(c,now), studied=r!=null;
+  $('cvBody').classList.toggle('hidden',!studied); $('cvNew').classList.toggle('hidden',studied);
+  if(!studied)return;
+  if(!cvGeo||now>=cvGeo.until)drawCv(c,now); // the planned review time has passed: redraw from now
+  const l=light(r), t=tgt(), dd=c.due-now;
+  $('cvNow').innerHTML=`<small>いま</small>${(r*100).toFixed(1)}<small>%</small>`; $('cvNow').dataset.r=r;
+  $('cvDot').className='dot '+l;
+  $('cvNext').textContent=dd>0?`次の復習：${fmtIvl(dd)}後（${whenJa(c.due)}）`:`次の復習：いまです（${fmtIvl(-dd)}過ぎています）`;
+  $('cvLight').textContent=l==='g'?`緑：目標の${pc(t)}%より上です。あと${fmtLeft(daysTo(c,t,now))}で黄色になります。`
+    :l==='y'?`黄：目標の${pc(t)}%を下回りました。あと${fmtLeft(daysTo(c,t-.05,now))}で赤になります。そろそろ復習どきです。`
+    :`赤：かなり忘れかけています。いま復習すると取り戻せます。`;
+  const px=cvGeo.x(now), py=cvGeo.y(r);
+  ['cvRing','cvPt'].forEach(id=>{$(id).setAttribute('cx',px.toFixed(1));$(id).setAttribute('cy',py.toFixed(1))});
+  const right=px<cvGeo.X1-60; // label to the upper right of the dot, where the falling curve leaves room
+  $('cvLb').setAttribute('text-anchor',right?'start':'end'); $('cvLb').setAttribute('x',(px+(right?9:-9)).toFixed(1)); $('cvLb').setAttribute('y',Math.max(12,py-9).toFixed(1));
+}
+function openCv(id){
+  const c=db.cards.find(x=>x.id===id); if(!c)return;
+  cvId=id; cvGeo=null;
+  $('cvDeck').textContent=c.deck; $('cvState').textContent=c.state==='new'?'未学習':c.state==='learning'?'覚えなおし中':`復習 ${c.reps||0}回・忘れた ${c.lapses||0}回`;
+  $('cvFront').textContent=c.front||'（画像のカード）'; $('cvBack').textContent=c.back||'';
+  $('cvModal').classList.add('on'); tickCv();
+}
+function closeCv(){$('cvModal').classList.remove('on');cvId=null;cvGeo=null}
+$('cvClose').onclick=closeCv;
+$('cvModal').onclick=e=>{if(e.target===$('cvModal'))closeCv()};
+$('cvEdit').onclick=()=>{const id=cvId;closeCv();openEdit(id,()=>{if(view==='mem')renderMem()})};
+$('v-mem').addEventListener('click',e=>{const b=e.target.closest('[data-cv]');if(b)openCv(b.dataset.cv)});
+// Live: the sheet's number every 3 s, the memory screen every 20 s, only while the page is visible
+setInterval(()=>{if(document.hidden)return;if(cvId)tickCv();if(view==='mem'&&Date.now()-memAt>=20000)renderMem()},3000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(cvId)tickCv();if(view==='mem')renderMem()});
 
 /* ========== 起動 ========== */
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
