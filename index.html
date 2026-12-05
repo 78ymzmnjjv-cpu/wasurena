@@ -1734,7 +1734,7 @@ function showCands(cards){
 // 学習・追加・白紙テストはこの端末だけで動く。Mac が要るのは AI と保存だけなので、それは預かって後で進める
 let macUp=null, queueRunning=false;
 async function pingMac(){
-  if(CLOUD){macUp=!!ghConf()&&navigator.onLine;renderAway();if(macUp){runAiQueue();autoBackup()}return macUp}
+  if(CLOUD){macUp=!!ghConf()&&navigator.onLine;renderAway();if(macUp){runAiQueue();autoBackup();checkInbox()}return macUp}
   try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),4000);
     const r=await fetch('api/ping?'+Date.now(),{signal:ac.signal,cache:'no-store'});clearTimeout(t);macUp=r.ok}catch(e){macUp=false}
   renderAway(); if(macUp){runAiQueue();autoBackup()}
@@ -1779,6 +1779,30 @@ async function runAiQueue(){
     save();
   }}finally{queueRunning=false;renderAway();renderReady()}
 }
+/* ========== 学びの本棚から届くカード ========== */
+// Mac の「学びの本棚」が wasurena/inbox/<id>.json（{deck,label,cards:[{front,back}]}）を置く。候補にして、受け取ったら消す
+let inboxBusy=false;
+async function checkInbox(){
+  if(!CLOUD||inboxBusy||!ghConf())return; inboxBusy=true;
+  try{
+    const r=await gh(`/contents/wasurena/inbox?ref=${GH_BRANCH}&t=${Date.now()}`); if(!r.ok)return; // 404 = 届いたものは無い
+    const list=(await r.json()).filter(f=>f&&/^[\w-]{4,60}\.json$/.test(f.name||'')).slice(0,10);
+    for(const f of list){
+      const id='in-'+f.name.slice(0,-5), seen=db.inboxSeen||[];
+      if(!seen.includes(id)&&!(db.aiReady||[]).some(x=>x.id===id)){
+        const t=await ghGet('wasurena/inbox/'+f.name); if(t==null)continue;
+        let j=null; try{j=JSON.parse(t)}catch(e){}
+        const cards=(j&&Array.isArray(j.cards)?j.cards:[]).filter(c=>c&&typeof c.front==='string'&&typeof c.back==='string'&&c.front.trim()&&c.back.trim()).slice(0,50).map(c=>({front:c.front.slice(0,500),back:c.back.slice(0,1000)}));
+        if(cards.length){
+          const deck=String(j.deck||'').trim().slice(0,30)||UNSORTED; if(deck!==ALL&&!db.decks.includes(deck))db.decks.push(deck);
+          db.aiReady=[...(db.aiReady||[]),{id,deck:deck===ALL?UNSORTED:deck,label:String(j.label||'学びの本棚').slice(0,40),from:'manabi',cards,t:Date.now()}];
+          toast(`学びの本棚から ${cards.length} 枚の候補が届きました`,4000)}
+        db.inboxSeen=[...seen,id].slice(-100); save();
+      }
+      ghDel('wasurena/inbox/'+f.name,'got '+id).catch(()=>{});
+    }
+  }catch(e){}finally{inboxBusy=false;renderReady()}
+}
 function renderAway(){
   const q=(db.aiQueue||[]).length, b=$('away');
   b.classList.remove('err');
@@ -1797,7 +1821,7 @@ function renderAway(){
 function renderReady(){
   const list=db.aiReady||[];
   const row=x=>x.err?`<div class="ready"><div class="grow"><b>${esc(x.label)}</b><small>作れませんでした：${esc(x.err)}</small></div><button class="btn ghost" data-back="${x.id}">文章に戻す</button></div>`
-    :`<div class="ready"><div class="grow"><b>AI が作ったカード ${x.cards.length}枚</b><small>「${esc(x.label)}」から ・ まだ追加していません</small></div><button class="btn" data-ready="${x.id}">確認して追加</button></div>`;
+    :`<div class="ready"><div class="grow"><b>${x.from==='manabi'?'学びの本棚のカード':'AI が作ったカード'} ${x.cards.length}枚</b><small>「${esc(x.label)}」から ・ まだ追加していません</small></div><button class="btn" data-ready="${x.id}">確認して追加</button></div>`;
   const ok=list.filter(x=>!x.err);
   $('aiReadyHome').innerHTML=ok.length?row(ok[ok.length-1])+(ok.length>1?`<div class="hint" style="margin:-4px 0 12px 6px">ほかに ${ok.length-1}件（「追加」の画面にあります）</div>`:''):'';
   $('aiReadyAdd').innerHTML=list.map(row).join('');
@@ -1814,7 +1838,7 @@ function openReady(id){
   const x=(db.aiReady||[]).find(y=>y.id===id); if(!x)return;
   keepEdits(); show('add'); if(db.decks.includes(x.deck))$('addDeck').value=x.deck;
   aiFrom=id; showCands(x.cards);
-  $('aiMsg').textContent=`預けた依頼「${x.label}」の候補です。直したいところは直して、要らないものはチェックを外してください。`;
+  $('aiMsg').textContent=x.from==='manabi'?`学びの本棚「${x.label}」から届いた型のカードです。言葉は自分の言い方に直してから追加すると覚えやすくなります。`:`預けた依頼「${x.label}」の候補です。直したいところは直して、要らないものはチェックを外してください。`;
   setTimeout(()=>$('aiCands').scrollIntoView({behavior:'smooth',block:'start'}),50);
 }
 addEventListener('online',pingMac);
