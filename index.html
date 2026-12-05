@@ -115,6 +115,16 @@ textarea{min-height:120px;resize:vertical}
 .speak{position:absolute;top:6px;right:8px;background:none;border:0;min-width:44px;min-height:44px;display:grid;place-items:center;color:var(--ink)}
 .judge{margin-top:10px;font-size:.9rem;font-weight:700;background:#fff;border-radius:99px;padding:4px 14px}
 .judge.ok{color:var(--ok)} .judge.close{color:#a6700a} .judge.ng{color:var(--again)}
+/* 切り返しの早押し（案9）：3秒の残り時間 */
+.qk{display:flex;align-items:center;gap:12px;margin:12px 4px 0}
+.qk b{font-family:var(--round);font-weight:900;font-size:2.4rem;line-height:1;min-width:2.6ch;text-align:center;font-variant-numeric:tabular-nums}
+.qk .bar{flex:1;height:10px;border-radius:99px;background:var(--soft);overflow:hidden}
+.qk .bar i{display:block;height:100%;width:100%;background:var(--ink);border-radius:99px}
+.qk span{font-size:.82rem;color:var(--ink2);flex:0 1 auto;max-width:12em;line-height:1.4}
+.qk.late b,.qk.slow b{color:#c4511f} .qk.late .bar i{background:#f07a4a} .qk.fast b{color:var(--ok)}
+.qk.fast .bar i{background:var(--good)} .qk.slow .bar i{background:#f07a4a}
+.qkres{text-align:left;margin:10px 0 0;padding:0;list-style:none;font-size:.88rem}
+.qkres li{padding:6px 0;border-top:1px solid var(--line)} .qkres small{color:var(--sub);margin-left:6px}
 #askArea{margin-top:12px}
 .grades{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;position:fixed;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;padding:14px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(rgba(255,255,255,0),#fff 22%);z-index:4}
 #gradeArea{padding-bottom:110px}
@@ -162,7 +172,7 @@ body.studying .wrap{padding-bottom:16px}
 .done{text-align:center;padding:30px 10px}
 .done .sprout{width:84px;height:84px;margin:0 auto 6px;border-radius:50%;background:var(--leaf);display:grid;place-items:center;font-size:2.4rem}
 #v-home{display:flex;flex-direction:column}
-#v-home.empty .deck-now,#v-home.empty .today,#v-home.empty .stats,#v-home.empty>.card:not(#emptyHelp){display:none}
+#v-home.empty .deck-now,#v-home.empty .today,#v-home.empty .stats,#v-home.empty>.card:not(#emptyHelp):not(#quickCard){display:none}
 .face .q.long{font-family:var(--ja);font-size:1.2rem;font-weight:700;text-align:left;white-space:pre-wrap;width:100%}
 .face .q.xlong{font-size:1rem}
 .face .q,.face .a{white-space:pre-wrap}
@@ -335,6 +345,12 @@ body.selmode .toast,body.sortmode .toast{bottom:calc(170px + env(safe-area-inset
       <div class="seg" id="batchN" style="margin-top:8px"><button data-n="10">10枚</button><button data-n="20">20枚</button><button data-n="30">30枚</button><button data-n="50">50枚</button></div>
       <button class="btn wide" id="batchGo" style="margin-top:10px"></button>
     </div>
+    <div class="card peach hidden" id="quickCard">
+      <h2>切り返しの早押し</h2>
+      <div class="hint" id="quickHint" style="margin-top:0"></div>
+      <button class="btn wide" id="quickGo" style="margin-top:10px"></button>
+      <button class="btn plain wide hidden" id="kbSync" style="margin-top:8px"></button>
+    </div>
     <div class="stats">
       <div class="stat"><b id="stTotal">0</b><span>覚えた / 全部</span></div>
       <div class="stat"><b id="stRet">–</b><span>平均の記憶率</span></div>
@@ -382,6 +398,7 @@ body.selmode .toast,body.sortmode .toast{bottom:calc(170px + env(safe-area-inset
         <img class="cimg hidden" id="aImg" alt="">
         <div class="judge hidden" id="judge"></div>
       </div>
+      <div class="qk hidden" id="qk" aria-live="polite"><b id="qkNum">3</b><div class="bar"><i id="qkBar"></i></div><span id="qkMsg"></span></div>
       <div id="askArea">
         <input type="text" id="typeIn" placeholder="答えを入力して Enter（思い出す練習）" autocomplete="off" autocapitalize="off" spellcheck="false">
         <button class="btn wide" id="revealBtn" style="margin-top:10px">答えを見る</button>
@@ -719,6 +736,7 @@ body.selmode .toast,body.sortmode .toast{bottom:calc(170px + env(safe-area-inset
   </div>
 </div>
 
+<script type="application/json" id="kbDeck">{"v":"4c723f75b3","title":"切り返しの参考書","n":70,"cards":[{"id":"obj-price","no":1,"ch":"お金・条件","front":"うーん、ちょっと高いですね。","back":"そうですよね、金額だけ見ると高く感じられますよね。ちなみに、何と比べて高いと感じられました？\n\n要点：値段の話を、相手の物差しの話に変えられる。","h":"4c81d6d1b6"},{"id":"obj-no-budget","no":2,"ch":"お金・条件","front":"いいとは思うんですけど、今期はもう予算がないんです。","back":"今期の枠は、もう決まっていますよね。効果が見えたら、途中で枠を取れることはありますか？\n\n要点：予算の有無を、効果と試し方の話に変えられる。","h":"b1c1a947cd"},{"id":"obj-cheaper","no":3,"ch":"お金・条件","front":"ほかに、もっと安いところもあるんですよね。","back":"そうですよね。もしそちら経由で入った方がすぐ辞めてしまったら、その時どなたが動いてくれそうですか？\n\n要点：値段の比べ方を、困った時の場面の比べ方に変える。","h":"1f2d7e610b"},{"id":"obj-free-months","no":4,"ch":"お金・条件","front":"最初の3か月、無料にしてもらえませんか？","back":"前向きに考えてくださって、ありがとうございます。ちなみに、その期間の理由は何かありますか？\n\n要点：理由が分かれば、無料以外の形で不安を消せる。","h":"fcd30a02de"},{"id":"obj-q-payout-day","no":6,"ch":"お金・条件","front":"振込っていつですか？","back":"大事な所ですね。〔振込〕。いつまでに入ると助かる、という目安はありますか？\n\n要点：振込の時期を先に答え、相手の目安を聞くと、出す週を逆算できる。\n〔 〕は自分の数字・条件に置きかえて言う","h":"152ea35c39"},{"id":"obj-q-price-first","no":7,"ch":"お金・条件","front":"で、単価いくらなんですか？","back":"〔単価〕で、初回の面談に来てもらえた分だけです。幅のどこから始めるかは、お話を伺ってから決めます。先に一つだけ、フォロワーさんは社会人の方と学生さん、どちらが多いですか？\n\n要点：話し始めてすぐ聞かれた額はすぐ答え、相手の様子を一つ聞くと、額の話が「合うか」の話に移る。話を一通り聞いた後なら、先に要約してから言う。\n〔 〕は自分の数字・条件に置きかえて言う","h":"a2a851973f"},{"id":"obj-n-fixed-fee","no":8,"ch":"お金・条件","front":"固定じゃないんですか？投稿1本いくら、のほうがいいんですけど。","back":"そこは隠さずお伝えします、今は成功報酬だけです。1本作るのに、どこに一番手間がかかっていますか？\n\n要点：できない事を先に答え、固定がほしい理由（手間に見合うか）の中身を聞くと、譲らずに手間の側で釣り合いを取れる。","h":"e00bf5f1cf"},{"id":"obj-n-upfront","no":9,"ch":"お金・条件","front":"先にいくらかもらえません？着手金みたいな。","back":"正直にお答えすると、先にお支払いする形はなく、面談に来てもらえた分だけです。〔振込〕。前に、報酬のことで嫌な思いをされたことがありますか？\n\n要点：できない事と振込の時期を先に答え、着手金がほしい本当の理由（本当に払われるか）を、過去の体験から聞き出せる。\n〔 〕は自分の数字・条件に置きかえて言う","h":"1a8abc3f36"},{"id":"obj-n-no-result","no":10,"ch":"お金・条件","front":"全然数字出なかったら、どうなるんです？打ち切り？","back":"そこが一番怖いところですよね。成功報酬なので、出なかった分は報酬が出ません。ほかの扱いはまだ言い切れませんが、出なかった時に、一番避けたいのはどんなことですか？\n\n要点：言える事実（出なかった分は報酬が出ない）だけ先に答え、言い切れない所は正直に言って、怖さの芯を聞く。","h":"b4ebf5d849"},{"id":"obj-n-rate-down","no":11,"ch":"お金・条件","front":"途中で単価下がったりします？","back":"後から変わると困りますよね。下がらないとは今ここで言い切れませんが、今の単価は〔単価〕です。ほかの案件では、変える時の決まりはどうなっていましたか？\n\n要点：言い切れない事は言い切れないと言い、今の数字ははっきり答える。相手が知っている決まりを物差しにすると、確かめる中身が決まる。\n〔 〕は自分の数字・条件に置きかえて言う","h":"589dca27e9"},{"id":"obj-wrong-result-point","no":12,"ch":"お金・条件","front":"転職が決まらないと報酬が出ないって、正直ハードル高いですね。","back":"転職まで待つ形なら重いですよね。成果の地点、分かりにくいですよね。そして、報酬が出るのは、紹介した方が初回面談に参加した時点です。それなら見え方は変わりますか？\n\n要点：Dale Carnegie は、人は正しくても面子をつぶされると受け入れないと見る。思い違いを責めず分かりにくさの側に置き、「でも」でなく「そして」で正す。","h":"06541ab751"},{"id":"obj-kentou","no":13,"ch":"先延ばし・保留","front":"ありがとうございます。社内で検討しますね。","back":"ありがとうございます、ぜひご検討ください。検討されるときに、何がそろっていると判断しやすいですか？\n\n要点：隠れた理由と、決めるのに足りない物が見える。","h":"67cabd7f90"},{"id":"obj-not-now","no":14,"ch":"先延ばし・保留","front":"うちは今のところ必要ないですね。","back":"そうですよね、突然すみません。ちなみに、来年に向けて採用で目指されていることはありますか？\n\n要点：先の目標を1つ聞くと、言葉になっていない必要が出る。","h":"2f7c3d90d8"},{"id":"obj-send-docs","no":15,"ch":"先延ばし・保留","front":"とりあえず、資料だけ送っておいてください。","back":"ありがとうございます、ぜひお送りします。合うものをお送りしたいので、3つだけ伺ってもいいですか？まず、今一番力を入れている職種はどれですか？\n\n要点：送る理由を相手の得にして、話を続ける許しをもらえる。","h":"4cf83f9eeb"},{"id":"obj-busy","no":16,"ch":"先延ばし・保留","front":"今ちょっと忙しいので、あと5分くらいでいいですか。","back":"ありがとうございます、助かります。では2分で必ず終えます。お伝えしたいのは1点だけです。\n\n要点：短く約束して守ると、それが信頼の材料になる。","h":"5670fcace8"},{"id":"obj-ask-boss","no":17,"ch":"先延ばし・保留","front":"私だけでは決められないので、上に聞いてみます。","back":"ありがとうございます、ぜひご相談ください。上の方は、どんな点を一番気にされそうですか？\n\n要点：決める人の物差しが分かれば、社内を通す準備ができる。","h":"a9acf1a6e8"},{"id":"obj-n-full-plate","no":18,"ch":"先延ばし・保留","front":"今、他の案件でいっぱいで。入れる余地ないんですよね。","back":"お声がかかっているのはいいことですね、教えていただいてありがとうございます。今入っている案件の中で、次に枠が空くのはいつ頃になりそうですか？\n\n要点：断りを「いつなら」に変え、今の案件を否定せずに次の枠の候補に入れる。","h":"453782e950"},{"id":"obj-n-i-will-call","no":19,"ch":"先延ばし・保留","front":"ありがとうございます。ちょっと考えて、こっちから連絡しますね。","back":"ありがとうございます、ご自分のペースで決めてもらうのが一番です。見送りでも大丈夫なので、もし連絡がなかったら、こちらから一度だけ伺うのはご迷惑ですか？\n\n要点：主導権を相手に残したまま、断る自由と日付だけをもらうので、押されずに次が決まる。","h":"ce6a415e0a"},{"id":"obj-c-next-week","no":20,"ch":"先延ばし・保留","front":"（通話の終わり）今日はありがとうございました。また来週あたり話しましょう。","back":"ありがとうございます、ぜひ来週話しましょう。忘れないうちに今決めてしまいたいのですが、火曜の昼と木曜の夜なら、どちらが空いていますか？\n\n要点：あいまいな日は流れやすい。二択の曜日をその場で選んでもらうと予定に変わる。","h":"fb45e9e8b1"},{"id":"obj-c-agency","no":21,"ch":"先延ばし・保留","front":"（通話の終わり近く、条件を話したあと。事務所に所属する発信者）いいと思うんですけど、事務所に確認しないと決められなくて。","back":"もちろんです、事務所の方に見ていただくのが一番です。マネージャーさんは、どこを一番気にされそうですか？\n\n要点：決める人を立て、気にする所を先に聞くと、本人の説明の手間が減り、話が事務所で止まらない。","h":"ba6e0c2b3c"},{"id":"obj-guarantee","no":22,"ch":"信用・不安","front":"それで、ちゃんと採用できるって約束してもらえるんですか？","back":"大事な点ですよね。正直に申し上げると、お約束はできません。ただ、紹介の数と進み具合は毎週こちらからご報告します。\n\n要点：ごまかさない即答が、ほかの言葉の信頼を上げる。","h":"53ca050070"},{"id":"obj-evidence","no":24,"ch":"信用・不安","front":"その数字って、何か根拠はあるんですか？","back":"ごもっともです。その数字は、御社のデータで一緒に作らせてください。今の数字を2つ教えていただけますか？\n\n要点：他社の数字で押さず、相手の数字にすると納得になる。","h":"db2693f8fd"},{"id":"obj-q-tracking","no":25,"ch":"信用・不安","front":"前に別の案件で、数が全然合わなかったことあって。ここはちゃんと計測されます？","back":"それは嫌な思いをされましたね。漏れがゼロとは言い切れません。〔数字〕。前は、どこで数が合わなかったんですか？\n\n要点：漏れを言い切らずに見え方を答え、前に合わなかった所を聞くと、本当に要る見せ方が分かる。\n〔 〕は自分の数字・条件に置きかえて言う","h":"51197ed34e"},{"id":"obj-t-pr-reach","no":26,"ch":"信用・不安","front":"PR付けると、再生伸びないんですよね。","back":"そうですよね、伸びなければ報酬も出ないですもんね。前にPRを付けた回は、どこで伸びが止まったと感じましたか？\n\n要点：伸びないと報酬も出ない弱みを先に認め、原因を聞くと「PRのせい」が冒頭の作りなどに分かれる。","h":"f52840df50"},{"id":"obj-t-stealth","no":27,"ch":"信用・不安","front":"これって、ステマにならないですか？","back":"ステマは、広告なのに広告と分からないのが問題です。依頼の投稿だと最初から最後まで分かる形にすれば、そこは守れます。気になるのは、法律のことですか、フォロワーさんの目ですか？\n\n要点：規制の中身（広告だと分かればよい）を短く言い、不安が法律か評判かを分けると答えがずれない。言い過ぎの決まりは別にある。","h":"a5454c3525"},{"id":"obj-t-fan-dislike","no":28,"ch":"信用・不安","front":"案件やると、フォロワーに嫌われそうで。","back":"そこを守りたいのは当然です。嫌われる案件って、どんな投稿を思い浮かべていますか？\n\n要点：相手の頭にある「嫌われる案件」の像を聞くと、それを避ける作り方の話にできる。","h":"4a3b22eea5"},{"id":"obj-t-agent-rep","no":30,"ch":"信用・不安","front":"転職サービスって、評判あんまり良くないイメージで…。","back":"そう思われるのは無理もないです、いろんな声がありますもんね。どんな話を聞いて、そう感じられましたか？\n\n要点：業界の評判を打ち消さず、相手が聞いた中身を出してもらうと、確かめられる点に変わる。","h":"1429dce44c"},{"id":"obj-t-genre-fit","no":31,"ch":"信用・不安","front":"美容とか日常の動画なんで、転職は合わない気がします。","back":"そう感じますよね、いつもの雰囲気は崩したくないですよね。フォロワーさんから、仕事や働き方の話のコメントが来ることはありますか？\n\n要点：ジャンルでなくフォロワーの中身で決めると、合う・合わないを一緒に判断できる。合わない時に言うと信頼が残る。","h":"17810201ac"},{"id":"obj-t-pushy-call","no":32,"ch":"信用・不安","front":"紹介した人が、しつこく電話されたりしません？","back":"面談の日を決めるための連絡は行きます。何回までか、断った後どうなるかは、確かめて明日の昼までにお見せします。しつこいと感じるのは、どんな連絡のされ方ですか？\n\n要点：連絡があること自体は先に言い、回数と断った後は確かめて返す。言い切らないので後で嘘にならない。","h":"0f035aff01"},{"id":"obj-t-privacy","no":33,"ch":"信用・不安","front":"応募した人の個人情報って、どう扱われるんですか？","back":"面談のために、お名前と連絡先はいただきます。ご自身に見えるのが件数だけかは、確かめてお送りします。気になるのは、ご自身に情報が来ることですか、よそに回ることですか？\n\n要点：集める事実を先に言い、分からない所（自分に何が見えるか）は確かめると言ってから、不安を2つに分けて聞く。","h":"72bac58911"},{"id":"obj-t-new-company","no":34,"ch":"信用・不安","front":"まだ実績少ない会社って、ちょっと不安です。","back":"そう思われて当然です。正直、実績はまだ多くありません。〔振込〕。そのうえで一番不安なのは、支払いですか、途中で連絡が来なくなることですか？\n\n要点：弱みを先に認め、すぐ確かめられる事実（振込の時期）を添えてから、不安を2つに分ける。答えのない打ち明けは逆効果。\n〔 〕は自分の数字・条件に置きかえて言う","h":"f2764116c9"},{"id":"obj-n-small-account","no":35,"ch":"信用・不安","front":"フォロワー、そんなに多くないですけど、大丈夫なんですか？","back":"そこ、気になりますよね。報酬は面談1件ずつなので、数より、就職や転職を考える人が見ているかが大事です。分析の画面で、年代は見られますか？\n\n要点：数の話を、見ている人の中身の話に移す。見込みの数字を作らず、相手の手元の事実（年代）で確かめられる。","h":"454f10e336"},{"id":"obj-n-direct-asp","no":36,"ch":"信用・不安","front":"ASP通してないんですか？なんか怖いな。","back":"ASPだと間に入ってもらえる安心がありますもんね。〔契約〕。そのうえで不安なのは、支払いですか、数え方ですか、揉めた時ですか？\n\n要点：契約の形を印の1文で先に答え、ASPの良さを認め、不安を3つから選んでもらうと、答える所が一つに絞れる。\n〔 〕は自分の数字・条件に置きかえて言う","h":"1dc8de8e38"},{"id":"obj-n-contact-change","no":37,"ch":"信用・不安","front":"担当の方、すぐ変わったりしません？前それで困ったんで。","back":"前に困ったなら、気になりますよね。担当がずっと同じとは、私からは言い切れません。もし変わった時に、一番引き継いでほしいのはどこですか？\n\n要点：守れない約束をせず正直に言い、引き継いでほしい中身を聞くと、本当の心配（約束が消えること）に答えられる。","h":"153ec555aa"},{"id":"obj-other-vendor","no":39,"ch":"比較・他社","front":"今の紹介会社で足りているので、大丈夫です。","back":"そうなんですね、すでにお付き合いのある会社さんがあるなら、安心ですよね。今のところで、もう少しこうだったらという所はありますか？\n\n要点：悪口なしで、今の取引先では埋まらない空きを探れる。","h":"f24621aaf4"},{"id":"obj-compare","no":40,"ch":"比較・他社","front":"ほかの会社さんとも比べてから決めたいです。","back":"もちろんです、ぜひ比べてください。ほかにもある中で、なぜ弊社を候補に残してくださったんですか？\n\n要点：相手の口で良さを言うと、それが決め手として残る。","h":"3e599549f2"},{"id":"obj-tried-before","no":41,"ch":"比較・他社","front":"前に紹介会社を使ったけど、全然ダメだったんですよ。","back":"そうだったんですね、それは大変でしたね。差し支えなければ、どの場面で合わないと感じられましたか？\n\n要点：「なぜ」でなく場面を聞くと、責めずに原因の事実が出る。","h":"bf29beddc0"},{"id":"obj-q-other-asp","no":42,"ch":"比較・他社","front":"他のASPの転職案件も出してるんですけど。それ、やめろって話になります？","back":"縛られるのは困りますよね。〔併用〕。今の転職案件は、同じ動画にほかの案件と並べて出していますか？\n\n要点：併用と独占の決まりを先に答え、並べる形を聞くと、PR表記や比べ方で気をつける所が分かる。\n〔 〕は自分の数字・条件に置きかえて言う","h":"a0d738f855"},{"id":"obj-c-heard-same","no":43,"ch":"比較・他社","front":"（人事のご担当）ああ、人材紹介ね。前にも別の会社から電話きたよ、そういうの。","back":"またか、と思われますよね。前のお電話は、どんなところが合わなかったですか？\n\n要点：前の嫌な体験を先に聞くと、同じ売り込みと分けて聞いてもらえる。","h":"8834ccfab9"},{"id":"obj-is-sales","no":44,"ch":"電話・入口","front":"これって、営業の電話ですか？","back":"はい、営業です。調べたうえで、御社の採用に役立ちそうな話があってお電話しました。\n\n要点：正直さと調べた事実で、一斉の電話と分けられる。","h":"e73241e6cf"},{"id":"obj-reception","no":45,"ch":"電話・入口","front":"（先週、部長宛てに事例の資料を郵送済み。受付）通常の営業のお電話は、お断りしているんですが。","back":"そうですよね。先週お送りした採用事例の資料について、ご面談の可否の確認だけさせていただきたく。\n\n要点：送った事実がある時だけ。確認と言い直すと取り次がれやすい。","h":"a3b38a1849"},{"id":"obj-c-away","no":46,"ch":"電話・入口","front":"（人事のご担当あての電話。受付）あいにく担当の者は、今席を外しております。","back":"承知しました、こちらから改めます。お戻りは何時ごろのご予定ですか？\n\n要点：不在には伝言を頼まず、戻りの時刻だけ聞いて自分からかける。受付の手間がない。","h":"627f381c62"},{"id":"obj-c-callback","no":48,"ch":"電話・入口","front":"（受付）戻りましたら折り返させますので、お電話番号を伺えますか？","back":"助かります、番号はお伝えしますね。お手間をかけないよう、こちらからもかけたいので、何時ごろならお席にいらっしゃいますか？\n\n要点：申し出は断らずに受け、かける時刻はこちらが持つ。待つだけにならない。","h":"b434955b77"},{"id":"obj-c-bottom-line","no":49,"ch":"電話・入口","front":"（人事のご担当。名乗って10秒）で、結論から言うと何なの？","back":"失礼しました。採用が決まった時だけ費用が出る、人材紹介のご案内です。今、急いで採りたい職種はありますか？\n\n要点：一文で答えて問いで返すと、話す番が相手に戻り、聞く気が残る。","h":"5cd368b2f3"},{"id":"obj-c-time-up","no":52,"ch":"電話・入口","front":"（5分だけの約束で話して、ちょうど5分たった。発信者）あ、もう時間なんで。","back":"はい、お約束の5分なので、ここで止めます。続きを聞く価値があるか、ありかなしかだけ教えていただけますか？\n\n要点：約束の時間ぴったりに止めると、次の約束も信じてもらえる。続けるかは相手に決めてもらう。","h":"2acecdd70d"},{"id":"obj-q-contract-doc","no":53,"ch":"仕組みの質問","front":"口約束だと後で話が変わりそうで怖いんで、契約書とか、ちゃんと文書でもらえます？","back":"はい、今日話した条件は書面にしてお送りします。〔契約〕。前に、口約束で困ったことがあったんですか？\n\n要点：書面で出すと先に答え、怖さの元を聞くと、何を一番上に書くべきかが分かる。\n〔 〕は自分の数字・条件に置きかえて言う","h":"82743bb086"},{"id":"obj-q-dashboard","no":55,"ch":"仕組みの質問","front":"数字って、管理画面で自分で見れます？ASPだと毎日見てるんで。","back":"毎日見ている方には大事ですよね。〔数字〕。毎日見たいのは、クリック・予約・面談のどれですか？\n\n要点：見え方を先に答え、毎日見たい数字を1つ聞くと、相手の手元の数字と並べる話に進める。\n〔 〕は自分の数字・条件に置きかえて言う","h":"8782be7353"},{"id":"obj-q-post-rules","no":56,"ch":"仕組みの質問","front":"投稿の内容って、制限とか審査あるんですか？","back":"外せないのは、PR表記をはっきり付けることと、「年収が上がる」のような言い切りをしないことです。〔確認〕。そのうえで、どこは自分の言葉で話したいですか？\n\n要点：外せない決まりと確認の有無を先に答え、自分の言葉で話したい所を聞くと、縛りの不安が具体的な要望に変わる。\n〔 〕は自分の数字・条件に置きかえて言う","h":"a659da9204"},{"id":"obj-q-support","no":57,"ch":"仕組みの質問","front":"サポートって、どこまでしてくれるんですか？","back":"今お約束できるのは、PR表記の出し方のご案内と、ご質問へのお返事です。それ以外で、あったら助かるのはどんな手伝いですか？\n\n要点：約束できる所だけを言い、相手が欲しい手伝いを聞くと、守れない約束をせずに済む。","h":"c0b63e8009"},{"id":"obj-q-epc","no":58,"ch":"仕組みの質問","front":"で、EPCは？","back":"正直に言うと、EPCを出せるほどの件数がまだありません。代わりに、いつものクリック数を教えてもらえれば、今の案件と並ぶ線を表にしますが、出せそうですか？\n\n要点：作った数字を言わずに件数がないと認め、相手の数字で並ぶ線を出すと、比べる話が止まらない。","h":"0071066621"},{"id":"obj-q-cap","no":59,"ch":"仕組みの質問","front":"紹介できる枠とか、件数の上限ってあるんですか？","back":"途中で止められたら困りますよね。〔上限〕。最初は、週に何本くらいで考えていますか？\n\n要点：上限を先に答え、相手の出す量を聞くと、当たりそうかが分かり、力の入れ方を決められる。\n〔 〕は自分の数字・条件に置きかえて言う","h":"525163a578"},{"id":"obj-q-try-interview","no":60,"ch":"仕組みの質問","front":"先に自分で面談受けてみて、どんな感じか試したいんですけど。","back":"ご自身で受けてみるのが一番確かですよね。受けられるかと、その時の扱いは上司に確かめます。面談の中で、特にどこを見たいですか？\n\n要点：歓迎したうえで見たい所を聞くと、面談が相手の不安への答えになる。","h":"5b7425f80e"},{"id":"obj-t-face-name","no":62,"ch":"仕組みの質問","front":"顔出しとか、実名って必要ですか？","back":"動画で外せないのはPR表記で、顔出しの決まりは確かめてお送りします。気になっているのは、動画に出ることですか、会社に本名を伝えることですか？\n\n要点：分かっている所（動画に要るのはPR表記）を先に答え、身バレの不安を見る人に出る物と会社の中の物に分ける。","h":"42852219d7"},{"id":"obj-n-lockin","no":63,"ch":"仕組みの質問","front":"途中でやめられます？長く縛られるのは嫌なんで。","back":"縛られたくないの、分かります。〔やめ方〕。前の案件で、やめる時に困ったことはありましたか？\n\n要点：やめ方を印の1文で先に答え、前に困った点を聞くと、怖さの元に答えられる。\n〔 〕は自分の数字・条件に置きかえて言う","h":"d4ee40f56f"},{"id":"obj-b-many-agents","no":65,"ch":"企業の採用担当","front":"紹介会社はもう何社か使ってて、これ以上増やすと管理が回らないんですよ。","back":"そうですよね、窓口が増えるほど、やり取りの手間も増えますよね。ちなみに今、一番手間がかかっているのは、連絡の数ですか、それとも届く推薦の確認ですか？\n\n要点：「管理が大変」の中身を2択で分けると、減らせる手間か、本当に枠がないかが分かる。","h":"326851d8ad"},{"id":"obj-b-direct-enough","no":66,"ch":"企業の採用担当","front":"うちは求人媒体と社員の紹介で、だいたい足りてるんで。","back":"媒体と社員さんの紹介で採れているのは、強いですね。その二つで、なかなか応募が来ない職種や経験の方はいますか？\n\n要点：今のやり方を認めたうえで、届いていない層だけを相手の口で言ってもらえる。","h":"95e846731f"},{"id":"obj-b-mismatch","no":67,"ch":"企業の採用担当","front":"紹介会社って、とにかく数だけ送ってきて、合わない人ばかりなんですよね。","back":"それは、読むだけでも大変でしたよね。合わないと分かるのは、書類の時点ですか、それとも会ってからですか？\n\n要点：「合わない」を起きる場所で分けると、送らないための条件が具体的になる。","h":"aaa3e13b3e"},{"id":"obj-b-refund","no":68,"ch":"企業の採用担当","front":"紹介で入った人がすぐ辞めたら、返金ってあるんですか？","back":"大事なところですよね。費用は採用が決まった時だけです。〔返金〕。そのうえで伺いたいのですが、前に早く辞めてしまった方がいたんですか？\n\n要点：決まっている事実（成功報酬と返金の決まり）を先に答えると、怖さの元の経験を聞く余地ができる。\n〔 〕は自分の数字・条件に置きかえて言う","h":"cbdc595418"},{"id":"obj-b-few-results","no":69,"ch":"企業の採用担当","front":"失礼ですけど、実績がまだ少ない会社さんとは、ちょっと取引しづらくて。","back":"おっしゃる通りで、正直、実績はまだ多くありません。少ない会社に任せるとき、一番心配なのは、途中で動きが止まることですか、合う人が来ないことですか？\n\n要点：弱みを先に認め、心配を2つに分けると、答えられる形になる。","h":"03d771fd7e"},{"id":"obj-b-field-decides","no":70,"ch":"企業の採用担当","front":"面接するのは現場なんで、人事だけじゃ決められないんですよ。","back":"そうですよね、実際に一緒に働くのは現場の方ですもんね。現場の方は、面接でどんな所を一番見ていらっしゃいますか？\n\n要点：鍵が現場だと分かったので、現場の物差しを先に聞き、会う理由にできる。","h":"c926d6f398"},{"id":"obj-b-candidates-first","no":71,"ch":"企業の採用担当","front":"とりあえず求人票渡すんで、合う人いたら連絡ください。","back":"ありがとうございます、求人票、ぜひ拝見します。ただ、求人票だけだと合う方を外しやすいので、書いていない外せない条件を2つだけ伺えますか？\n\n要点：頼みは受けたうえで、求人票に無い条件を聞く理由を、相手の得で言える。","h":"eb9daa85c7"},{"id":"obj-b-contract-review","no":72,"ch":"企業の採用担当","front":"うちは契約書、法務を通すんで、時間かかりますよ。","back":"法務の確認は大事ですよね、教えていただいて助かります。ふだんは、どなたが見て、どんな順番で進むことが多いですか？\n\n要点：時間がかかる中身（誰が・何を・どの順で）が分かれば、こちらで前倒しできる。","h":"b0b3a6fe0a"},{"id":"obj-b-plan-closed","no":73,"ch":"企業の採用担当","front":"今期の採用計画はもう決まってて、枠も埋まったんです。","back":"計画どおり埋まったのは、何よりです。次の計画は、いつごろ、どなたが中心になって決めますか？\n\n要点：今期は動かないと認め、次の計画が決まる時期と人を聞くと、来期の入口が残る。","h":"59716d7ade"},{"id":"obj-b-rep-changes","no":74,"ch":"企業の採用担当","front":"前の紹介会社、担当がころころ変わって大変だったんですよ。御社は大丈夫？","back":"変わらないとはお約束できません。ただ、変わっても一から話し直さずに済む形は、先に決められます。前の時、一番困ったのはどんな場面でしたか？\n\n要点：聞かれたこと（大丈夫か）に正直に先に答え、困った場面を聞くと、守れる範囲の約束だけで返せる。","h":"6b4cf85d91"},{"id":"obj-b-small-company","no":75,"ch":"企業の採用担当","front":"（社長）うちみたいな小さい会社に、来てくれる人なんているの？","back":"そう思われますよね。正直、来てくださるとはお約束できません。ただ、大きい会社にはなくて、御社にある良さは何だと思われますか？\n\n要点：約束できないことを先に言い、会社の強みを社長の口で言ってもらえる。","h":"1b77357596"},{"id":"obj-step-back","no":76,"ch":"気持ち・締め際","front":"なんか、今回は違うかなあ…","back":"今回はタイミングが合わないかもしれませんね。率直に、どのあたりが引っかかってますか？\n\n要点：押さずに同じ方向へ引くと、相手が本音を話しやすい。","h":"8bdf19a78e"},{"id":"obj-maybe-unsure","no":78,"ch":"気持ち・締め際","front":"やってみようかな、とは思ってたんですけど…うーん、どうしようかな…。","back":"迷いますよね、決めるのは大事なことなので。もしかして、周りの方から何か言われたりしましたか？\n\n要点：和田裕美は、迷う人に押し返さず、まず迷いの出どころを聞く。断る自由を渡すと本音が出る。","h":"a05f46f18a"},{"id":"obj-if-i-were-you","no":79,"ch":"気持ち・締め際","front":"正直、どっちがいいと思います？やってみるのと、やめとくのと。営業さんに聞くのも変ですけど。","back":"私が同じ立場なら、いきなり何本も出さず、最初の1本の反応を見てから決めます。その1本に、ご自身の転職の話ができる動画はありますか？\n\n要点：宋世羅は、営業と相手は対立しやすいと見る。相手の側に立った進め方を言うと、押されている感じが消える。","h":"738e4751b2"},{"id":"obj-want-to-quit","no":80,"ch":"気持ち・締め際","front":"すみません、やっぱりやめたいです。","back":"分かりました、引き止めはしません。〔やめ方〕。手続きは止めずに進めます。そのうえで、一点だけ聞いてもいいですか？\n\n要点：宋世羅は、止められる不安が消えて初めて人は話を聞くと見る。手続きが先、話は許可を取って一点だけ。\n〔 〕は自分の数字・条件に置きかえて言う","h":"d69c497d7c"},{"id":"obj-why-this-job","no":81,"ch":"気持ち・締め際","front":"そもそも、なんでこの仕事をしてるんですか？会社に言われてるだけですか？","back":"仕事なのは本当です。そのうえで、きっかけは、転職で迷っている人が相談先を知らずに決めてしまう話を何度も聞いたことです。案件を選ぶ時、一番どこを見ていますか？\n\n要点：宋世羅は、仕事の理由を具体的に言える営業ほど、指示だけで動いていないと見る。きっかけの文は例なので、自分の本当の出来事に差し替えて言う。","h":"a54e57d788"}]}</script>
 <script>
 'use strict';
 /* ========== 記憶モデル（FSRS-4.5 の式と標準の重み） ========== */
@@ -975,7 +993,7 @@ function renderHome(){
   document.documentElement.dataset.time=h>=18||h<4?'night':h>=11?'noon':'morning';
   $('hi').textContent=`${h>=18||h<4?'こんばんは':h>=11?'こんにちは':'おはようございます'}　${d.getMonth()+1}月${d.getDate()}日（${'日月火水木金土'[d.getDay()]}）`;
   $('heroTitle').innerHTML=!db.cards.length?'覚えたいことを、<br>入れてみよう。':run?'忘れかける前に、<br>思い出そう。':'今日はここまで。<br>また明日。';
-  renderReady(); renderBatchCard(); setBadge();
+  renderReady(); renderBatchCard(); renderQuick(); setBadge();
 }
 $('startBtn').onclick=()=>flowGo();
 $('loadSample').onclick=()=>{
@@ -1035,7 +1053,7 @@ function tickTimer(){
 const onlySoon=(now,skip)=>{const set=new Set(S0.ids);return db.cards.filter(c=>set.has(c.id)&&c!==skip&&c.state==='learning'&&c.due<=now+LEARN_AHEAD).sort((a,b)=>a.due-b.due)};
 function pickNext(){
   if(S0.only){const id=S0.newQ.shift();if(id)return db.cards.find(c=>c.id===id)||pickNext();return onlySoon(Date.now())[0]||null} // the chosen cards, then any that came back as 忘れた
-  if(S0.batch){
+  if(S0.batch||S0.quick){ // 早押し also asks the 忘れた ones once more at the end
     if(!S0.newQ.length&&S0.retry.length&&!S0.round2){S0.round2=true;S0.newQ=shuffle(S0.retry);S0.retry=[];toast(`忘れた ${S0.newQ.length}枚を、もう一度`)}
     const id=S0.newQ.shift(); return id?db.cards.find(c=>c.id===id)||pickNext():null;
   }
@@ -1047,7 +1065,7 @@ function pickNext(){
 }
 function remaining(){
   if(S0.only)return S0.newQ.length+onlySoon(Date.now(),S0.cur).length; // the card on screen is counted by the caller
-  if(S0.batch)return S0.newQ.length+(S0.round2?0:S0.retry.length);
+  if(S0.batch||S0.quick)return S0.newQ.length+(S0.round2?0:S0.retry.length);
   const now=Date.now(), cs=db.cards.filter(inDeck);
   return cs.filter(c=>c.state!=='new'&&(c.due<=now||(c.state==='learning'&&c.due<=now+LEARN_AHEAD))).length+S0.newQ.length;
 }
@@ -1059,7 +1077,7 @@ function nextCard(){
 function renderCard(c){
   stopVoice();
   $('undoBtn').classList.toggle('hidden',!S0.undo.length);
-  const left=remaining()+(S0.batch||S0.only||c.state==='new'?1:0); // 出題中の新カードは列から抜けている
+  const left=remaining()+(S0.batch||S0.only||S0.quick||c.state==='new'?1:0); // 出題中の新カードは列から抜けている
   const tot=Math.max(S0.total,S0.done+left);
   $('progBar').style.width=(S0.done/tot*100)+'%';
   $('progText').textContent=`残り ${left}`;
@@ -1068,8 +1086,11 @@ function renderCard(c){
   $('aText').classList.add('hidden'); $('judge').classList.add('hidden'); setHook('aHook',null);
   $('cardMeta').textContent=(c.state==='new'?'はじめて':c.state==='learning'?'覚えなおし中':`${c.reps}回目`)+(c.state==='new'?'':` ・ ${dots(c)}`);
   $('askArea').classList.remove('hidden'); $('gradeArea').classList.add('hidden');
-  const ti=$('typeIn'); ti.value=''; ti.classList.toggle('hidden',!db.set.typing);
-  if(db.set.typing)setTimeout(()=>ti.focus(),30);
+  const ti=$('typeIn'); ti.value=''; ti.classList.toggle('hidden',!db.set.typing&&!S0.quick); // 早押し keeps the keyboard as a fallback
+  if(db.set.typing||(S0.quick&&(!SR||srBroken)))setTimeout(()=>ti.focus(),30);
+  ti.placeholder=S0.quick?'打って Enter でもOK':'答えを入力して Enter（思い出す練習）';
+  $('qk').classList.toggle('hidden',!S0.quick); $('revealBtn').textContent=S0.quick?'言えた → 答えを見る':'答えを見る';
+  if(S0.quick){quickStart(c);return}
   if(voiceMode())voiceAsk(c); else if(db.set.autoSpeak)speak(c.front);
 }
 const isLong=t=>t.length>40||t.includes('\n');
@@ -1088,6 +1109,8 @@ function judgeAnswer(typed,back){
 }
 function reveal(){
   const c=S0.cur; if(!c)return;
+  if(S0.quick&&QK?.c===c&&!QK.t0){stopVoice();QK.go();return} // pressed while the question is read: stop reading, start the clock
+  if(S0.quick)qkMark('tap'); // answering before the reveal stops the 3-second clock; a plain tap counts as "said it"
   stopVoice(); // 聞き取り中に手で開いた時、古い聞き取りが答えを二重に読まないように
   const now=Date.now();
   $('aText').textContent=c.back; $('aText').className='a'+(isLong(c.back)?' long':''); setImg('aImg',c.bimg); setHook('aHook',c);
@@ -1132,8 +1155,8 @@ function grade(g){
   stopVoice(); // 読み上げ中にボタンで採点 → 休憩に入っても古い続きが聞き取りを始めない
   const now=Date.now(), p=previewAll(c,now)[g-1];
   S0.undo.push({before:{...c},wasNew:c.state==='new',newQ:[...S0.newQ],done:S0.done,logLen:db.log.length,retry:S0.retry&&[...S0.retry],round2:S0.round2});
-  if(S0.batch&&g===1&&!S0.round2&&!S0.retry.includes(c.id))S0.retry.push(c.id); // forgotten ones come back once at the end
-  db.log.push({t:now,id:c.id,g,st:c.state,e:c.last?(now-c.last)/DAY:0,S:c.S}); // 忘れ方の分析用
+  if((S0.batch||S0.quick)&&g===1&&!S0.round2&&!S0.retry.includes(c.id))S0.retry.push(c.id); // forgotten ones come back once at the end
+  db.log.push({t:now,id:c.id,g,st:c.state,e:c.last?(now-c.last)/DAY:0,S:c.S,...qkLog(c)}); // 忘れ方の分析用（早押しは反応の速さも）
   if(db.log.length>20000)db.log.splice(0,db.log.length-20000);
   const k=todayKey(); db.days[k]=db.days[k]||{reviews:0,newDone:0};
   db.days[k].reviews++; if(c.state==='new')db.days[k].newDone++;
@@ -1150,7 +1173,7 @@ function undo(){
   const c=db.cards.find(x=>x.id===u.before.id); for(const k of Object.keys(c))if(!(k in u.before))delete c[k]; Object.assign(c,u.before);
   const k=todayKey(); if(db.days[k]){db.days[k].reviews--;if(u.wasNew)db.days[k].newDone--}
   S0.newQ=u.newQ; S0.done=u.done; db.log.length=Math.min(db.log.length,u.logLen); save();
-  if(S0.batch){S0.retry=u.retry;S0.round2=u.round2}
+  if(S0.batch||S0.quick){S0.retry=u.retry;S0.round2=u.round2}
   S0.newQ=S0.newQ.filter(id=>id!==c.id); S0.sinceRest=Math.max(0,S0.sinceRest-1); S0.cur=c; $('passLast').classList.add('hidden'); renderCard(c); toast('1つ戻しました');
 }
 let restTimer=null;
@@ -1167,6 +1190,7 @@ function finishStudy(){
   clearInterval(S0.tick); stopVoice(); if(voiceMode())say('今日の分はおしまいです。おつかれさまでした');
   $('studyBody').classList.add('hidden'); $('studyDone').classList.remove('hidden');
   $('progBar').style.width='100%'; $('progText').textContent='';
+  if(S0.quick){autoBackup();finishQuick();return}
   $('doneTitle').textContent=S0.batch?'テストおわり':S0.red?'赤のカードはおしまい':S0.flow?'ひと区切りです':'今日の分はおしまい';
   $('backHome').textContent=S0.red?'記憶の地図へ':'ホームへ';
   $('batchNext').classList.toggle('hidden',!S0.batch); $('backHome').classList.toggle('plain',!!S0.batch);
@@ -1274,12 +1298,108 @@ function finishBatch(){
   $('batchNext').classList.toggle('hidden',!left); $('batchNext').textContent=`次の ${Math.min(N,left)}枚`;
   if(!left)$('backHome').classList.remove('plain');
 }
-$('batchNext').onclick=()=>S0?.flow?flowGo():startBatch(S0.deck);
+$('batchNext').onclick=()=>S0?.quick?quickGo():S0?.flow?flowGo():startBatch(S0.deck);
 document.addEventListener('keydown',e=>{
   if(view!=='batch'||$('batchMemo').classList.contains('hidden')||e.isComposing||e.metaKey||e.ctrlKey)return;
   if(e.key==='ArrowRight'||e.key===' '||e.key==='Enter'){e.preventDefault();$('memoNext').click()}
   else if(e.key==='ArrowLeft'){e.preventDefault();$('memoPrev').click()}
 });
+
+/* ========== 切り返しの早押し（案9） ========== */
+// Deck: 切り返しの参考書, written into #kbDeck by tools/kirikaeshi-deck.mjs. Cards carry src 'kb:<id>' and the source
+// hash kbH, so a rebuilt book can add new objections and refresh changed text without touching any learning record.
+// Run: show the objection, count down 3 s, the user answers out loud (the 声で答える recognition, or the keyboard), then
+// the model answer and the normal grades (FSRS as usual). The time to the first answer goes into the log (rt, slow).
+const KB=(()=>{try{const d=JSON.parse($('kbDeck').textContent);return d&&Array.isArray(d.cards)&&d.cards.length?d:null}catch(e){return null}})();
+const KB_DECK='切り返し', QK_N=10, QK_MS=3000;
+const kbInfo=new Map((KB?.cards||[]).map(k=>['kb:'+k.id,k]));
+const kbCards=()=>db.cards.filter(c=>typeof c.src==='string'&&c.src.startsWith('kb:'));
+function kbDiff(){
+  const have=new Map(kbCards().map(c=>[c.src,c])), add=[], upd=[];
+  for(const k of KB?.cards||[]){const c=have.get('kb:'+k.id);if(!c)add.push(k);else if(c.kbH!==k.h)upd.push([c,k])}
+  return {add,upd};
+}
+function kbSync(){
+  const {add,upd}=kbDiff(); if(!add.length&&!upd.length)return 0;
+  const deck=kbCards().map(c=>c.deck).find(d=>d!==UNSORTED)||KB_DECK; // follows a renamed 分野
+  add.forEach(k=>{addCard(k.front,k.back,deck,false);Object.assign(db.cards[db.cards.length-1],{src:'kb:'+k.id,kbH:k.h})});
+  upd.forEach(([c,k])=>Object.assign(c,{front:k.front,back:k.back,kbH:k.h})); // text only; the record stays
+  save(); return add.length+upd.length;
+}
+// Due ones first (most at risk), then new ones in book order within today's new-card limit, then the rest by risk
+function quickPick(now=Date.now()){
+  const cs=kbCards();
+  const due=byRisk(cs.filter(c=>c.state!=='new'&&c.due<=now),now);
+  const nw=cs.filter(c=>c.state==='new'&&!(c.notBefore>now)).slice(0,newLeftToday());
+  const ahead=byRisk(cs.filter(c=>c.state!=='new'&&c.due>now),now);
+  return [...due,...nw,...ahead].slice(0,QK_N).map(c=>c.id);
+}
+function quickGo(){
+  const ids=quickPick(); if(!ids.length){toast('いま出せるカードがありません（今日の新しいカードは上限です）',4000);show('home');return}
+  beginStudy({quick:true,deck:KB_DECK,ids,newQ:[...ids],retry:[],round2:false,total:ids.length});
+}
+function renderQuick(){
+  $('quickCard').classList.toggle('hidden',!KB); if(!KB)return;
+  const have=kbCards().length, {add,upd}=kbDiff();
+  if(!have){
+    $('quickHint').textContent=`${KB.title}の${KB.n}題を、表＝お客様の断り、裏＝模範の切り返しと要点のカードにして、分野「${KB_DECK}」に入れます。断りが出たら、3秒以内に声で切り返す練習です。`;
+    $('quickGo').textContent=`${KB.n}枚を入れて始める`; $('quickGo').disabled=false; $('kbSync').classList.add('hidden'); return}
+  const last=(db.quickRuns||[]).slice(-1)[0], n=quickPick().length;
+  $('quickHint').innerHTML=`断りが出たら、3秒以内に声で切り返す（${have}枚）。`+(last?`<br>前回：3秒以内 <b>${last.fast} / ${last.n}枚</b>（${Math.round(last.fast/last.n*100)}%）`:'');
+  $('quickGo').textContent=n?`早押しを始める（${n}枚）`:'今日の新しいカードは上限です'; $('quickGo').disabled=!n;
+  $('kbSync').classList.toggle('hidden',!add.length&&!upd.length);
+  $('kbSync').textContent=`参考書の更新を入れる（新しい${add.length}枚・直った${upd.length}枚）`;
+}
+$('quickGo').onclick=()=>{if(!kbCards().length){const n=kbSync();toast(`分野「${KB_DECK}」に ${n}枚を入れました`)}quickGo()};
+$('kbSync').onclick=()=>{const {upd}=kbDiff();
+  if(upd.length&&!confirm(`参考書で直った ${upd.length}枚の文を新しくします（覚え具合はそのまま）。よろしいですか？`))return;
+  toast(`${kbSync()}枚を参考書に合わせました`);renderHome()};
+let QK=null, qkT=null; // QK: {c, t0, rt} for the card on screen
+function quickStart(c){
+  clearInterval(qkT); QK={c,t0:0,rt:null};
+  const k=kbInfo.get(c.src); if(k)$('cardMeta').textContent=`例題${k.no}・${k.ch} ・ `+$('cardMeta').textContent;
+  $('qk').className='qk'; $('qkNum').textContent=QK_MS/1000; $('qkBar').style.width='100%';
+  const read=voiceMode()&&canVoice(c); $('qkMsg').textContent=read?'問題を読んでいます…':'';
+  const go=QK.go=()=>{if(QK?.c!==c||QK.t0||S0?.cur!==c||view!=='study'||$('askArea').classList.contains('hidden'))return;
+    QK.t0=performance.now(); qkT=setInterval(qkTick,100); qkTick();
+    if(SR&&!srBroken&&canVoice(c)){voiceOnce=true;listenAnswer(c,1)}}; // the 声で答える path; the keyboard stays open
+  if(read)say(sayable(c.front),go); else go();
+}
+function qkTick(){
+  if(!QK||QK.rt!=null||S0?.cur!==QK.c||view!=='study'){clearInterval(qkT);return}
+  const left=QK_MS-(performance.now()-QK.t0);
+  if(left>0){$('qk').className='qk';$('qkNum').textContent=Math.ceil(left/1000);$('qkBar').style.width=(left/QK_MS*100).toFixed(1)+'%';$('qkMsg').textContent='3秒以内に、声で切り返す'}
+  else{$('qk').className='qk late';$('qkNum').textContent='+'+Math.ceil(-left/1000);$('qkBar').style.width='100%';$('qkMsg').textContent='おそくても大丈夫。そのまま答えて'}
+}
+// First sign of an answer (speech heard, a key typed, or 言えた) stops the clock. Over 3 s is allowed but marked slow.
+function qkMark(how){
+  if(!S0?.quick||!QK||QK.c!==S0.cur||QK.rt!=null)return;
+  if(!QK.t0)return; // nothing counts before the clock starts (no 0 ms answers)
+  QK.rt=performance.now()-QK.t0; QK.how=how; clearInterval(qkT);
+  const fast=QK.rt<=QK_MS;
+  $('qk').className='qk '+(fast?'fast':'slow'); $('qkNum').textContent=(QK.rt/1000).toFixed(1);
+  $('qkBar').style.width=fast?((1-QK.rt/QK_MS)*100).toFixed(1)+'%':'100%';
+  $('qkMsg').textContent=fast?'秒 ・ 3秒以内（覚えてた以上で数えます）':'秒 ・ おそい（記録しました）';
+}
+const qkLog=c=>S0?.quick&&QK&&QK.c===c&&QK.rt!=null?{hy:1,rt:Math.round(QK.rt),slow:QK.rt>QK_MS?1:0}:{};
+$('typeIn').addEventListener('input',()=>{if($('typeIn').value)qkMark('key')});
+function finishQuick(){
+  const ids=new Set(S0.ids), first=new Map();
+  db.log.forEach(l=>{if(l.t>=S0.start&&l.hy&&ids.has(l.id)&&!first.has(l.id))first.set(l.id,l)}); // first answer of each card
+  const ls=[...first.values()], n=ls.length, fast=ls.filter(l=>!l.slow&&l.g>=3).length, // 3 s and 覚えてた/余裕: a quick tap then 忘れた is not fast
+ pct=n?Math.round(fast/n*100):0;
+  const prev=(db.quickRuns||[]).slice(-1)[0];
+  if(n){db.quickRuns=[...(db.quickRuns||[]),{t:Date.now(),n,fast}].slice(-100);save()}
+  const cnt=gs=>ls.filter(l=>gs.includes(l.g)).length, mins=Math.max(1,Math.round((Date.now()-S0.start)/MIN));
+  const slow=ls.filter(l=>l.slow).map(l=>[db.cards.find(c=>c.id===l.id),l.rt]).filter(x=>x[0]);
+  $('doneTitle').textContent='早押しおわり'; $('backHome').textContent='ホームへ';
+  $('doneText').innerHTML=`3秒以内に言えた（覚えてた以上）のは <b id="qkShare">${fast} / ${n}枚（${pct}%）</b>`
+    +(prev?`<br>前回は ${prev.fast} / ${prev.n}枚（${Math.round(prev.fast/prev.n*100)}%）`:'')
+    +`<br>覚えてた ${cnt([3,4])} ・ あやしい ${cnt([2])} ・ 忘れた ${cnt([1])}（${mins}分）`
+    +(slow.length?`<br>3秒をこえたカード：<ul class="qkres">${slow.slice(0,10).map(([c,rt])=>`<li>${esc(clip(c.front,34))}<small>${(rt/1000).toFixed(1)}秒</small></li>`).join('')}</ul>`:'');
+  const more=quickPick().length;
+  $('batchNext').classList.toggle('hidden',!more); $('batchNext').textContent=`もう一度（${more}枚）`; $('backHome').classList.toggle('plain',!!more);
+}
 
 /* ========== 声で答える（案4） ========== */
 // Mac は使わない。聞き取りは iPhone の機能（Apple のサーバーを使うことがあり、圏外では止まることがある）
@@ -1330,7 +1450,7 @@ function voiceAsk(c){
 function listenAnswer(c,tries){
   setMic(true); note('答えを言ってください');
   listen(langOf(c.back),alts=>{
-    setMic(false); note(''); if(S0?.cur!==c)return;
+    setMic(false); note(''); if(S0?.cur!==c)return; qkMark('voice');
     $('typeIn').value=alts.find(a=>judgeAnswer(a,c.back)==='ok')||alts[0]||'';
     voiceOnce=true; reveal();
   },why=>{
@@ -1338,7 +1458,7 @@ function listenAnswer(c,tries){
     setMic(false); note(''); if(S0?.cur!==c||$('askArea').classList.contains('hidden'))return;
     if(why==='denied'||why==='start'||why==='none'||!voiceMode())return;
     if(tries<1)listenAnswer(c,tries+1); else{voiceOnce=voiceMode()||once;reveal()} // 黙ったままなら答えを見せる
-  },t=>{$('typeIn').classList.remove('hidden');$('typeIn').value=t});
+  },t=>{if(S0?.cur===c)qkMark('voice');$('typeIn').classList.remove('hidden');$('typeIn').value=t});
 }
 function gradeFromSpeech(t,res){
   t=t.replace(/\s/g,'');
