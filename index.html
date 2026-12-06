@@ -346,6 +346,7 @@ body.selmode .toast,body.sortmode .toast{bottom:calc(170px + env(safe-area-inset
       <div class="seg" id="batchN" style="margin-top:8px"><button data-n="10">10枚</button><button data-n="20">20枚</button><button data-n="30">30枚</button><button data-n="50">50枚</button></div>
       <button class="btn wide" id="batchGo" style="margin-top:10px"></button>
     </div>
+    <div class="card hidden" id="srToday"><h2 id="srTodayH"></h2><div class="hint" id="srTodayHint" style="margin-top:0"></div><button class="btn wide" id="srTodayGo" style="margin-top:10px"></button></div>
     <div class="card peach hidden" id="quickCard">
       <h2>切り返しの早押し</h2>
       <div class="hint" id="quickHint" style="margin-top:0"></div>
@@ -964,8 +965,17 @@ function renderDecks(){
 }
 $('deckMore').onclick=()=>{deckOpen=!deckOpen;renderDecks()};
 $('deckManage').onclick=()=>openDeckModal();
+// 案5: what SkillRise handed over today, and one tap to see those cards first
+const srNew=()=>{const d=todayKey();return db.cards.filter(c=>typeof c.src==='string'&&c.src.startsWith('sr:')&&c.state==='new'&&c.created&&todayKey(c.created)===d&&!(c.notBefore>Date.now()))};
+function renderSrToday(){
+  const cs=srNew(), q=cs.filter(c=>c.qk).length; $('srToday').classList.toggle('hidden',!cs.length); if(!cs.length)return;
+  $('srTodayH').textContent=`SkillRise から今日 ${cs.length}枚`;
+  $('srTodayHint').textContent=`さっき理解した場面の型です${q?`（切り返し ${q}枚は早押しにも出ます）`:''}。忘れないうちに1回だけ。`;
+  $('srTodayGo').textContent=`この${Math.min(cs.length,10)}枚をいまやる`;
+}
+$('srTodayGo').onclick=()=>{const ids=srNew().slice(0,10).map(c=>c.id); if(ids.length)beginStudy({only:true,ids,newQ:[...ids],total:ids.length})};
 function renderHome(){
-  renderDecks();
+  renderDecks(); renderSrToday();
   const now=Date.now(), cs=db.cards.filter(inDeck);
   // The hero shows only the next run (its size and kind), never the size of the backlog
   const run=nextRun(now);
@@ -1153,18 +1163,32 @@ function drawCurve(c,good,now){
   h+=`<text x="${X0}" y="124" font-size="11" fill="var(--sub)">${c.last?'前回':'今日'}</text><text x="${X1}" y="124" font-size="11" fill="var(--sub)" text-anchor="end">${Math.round(span)}日後</text>`;
   $('curve').innerHTML=h;
 }
+// 案2: a SkillRise card forgotten here is a scene not understood yet. Its sid goes to wasurena/outbox/stuck.json and SkillRise shows that scene first.
+// 覚えてた・余裕 takes it off again. Sent with the backup check (after a run, on opening), only when the list changed.
+function srStuckMark(c,g){ // called before the grade is applied: a card seen for the first time is not "stuck", it is just new
+  if(typeof c.src!=='string'||!c.src.startsWith('sr:')||!c.link||c.state==='new')return; const m=db.srStuck||(db.srStuck={}), id=c.src.slice(3);
+  if(g===1){m[id]=Date.now();db.srStuckDirty=Date.now()} else if(g>=3&&m[id]){delete m[id];db.srStuckDirty=Date.now()}
+}
+async function pushStuck(){
+  if(!CLOUD||!db.srStuckDirty||!ghConf()||pushStuck.busy)return; pushStuck.busy=true;
+  try{const m=db.srStuck||{}, mark=db.srStuckDirty; Object.keys(m).forEach(k=>{if(!(m[k]>Date.now()-7*DAY))delete m[k]});
+    const sids=Object.keys(m).sort((a,b)=>m[b]-m[a]).slice(0,20);
+    // at = when each one was forgotten, so SkillRise shows only the ones newer than the last look there
+    await ghPut('wasurena/outbox/stuck.json',JSON.stringify({t:Date.now(),sids,at:Object.fromEntries(sids.map(k=>[k,m[k]]))}),'stuck');
+    if(db.srStuckDirty===mark)db.srStuckDirty=0; save()}catch(e){}finally{pushStuck.busy=false}
+}
 function grade(g){
   const c=S0?.cur; if(!c||$('gradeArea').classList.contains('hidden'))return;
   stopVoice(); // 読み上げ中にボタンで採点 → 休憩に入っても古い続きが聞き取りを始めない
   const now=Date.now(), p=previewAll(c,now)[g-1];
-  S0.undo.push({before:{...c},wasNew:c.state==='new',newQ:[...S0.newQ],done:S0.done,logLen:db.log.length,retry:S0.retry&&[...S0.retry],round2:S0.round2});
+  S0.undo.push({before:{...c},wasNew:c.state==='new',newQ:[...S0.newQ],done:S0.done,logLen:db.log.length,retry:S0.retry&&[...S0.retry],round2:S0.round2,stuck:{...(db.srStuck||{})}});
   if((S0.batch||S0.quick)&&g===1&&!S0.round2&&!S0.retry.includes(c.id))S0.retry.push(c.id); // forgotten ones come back once at the end
   db.log.push({t:now,id:c.id,g,st:c.state,e:c.last?(now-c.last)/DAY:0,S:c.S,...qkLog(c)}); // 忘れ方の分析用（早押しは反応の速さも）
   if(db.log.length>20000)db.log.splice(0,db.log.length-20000);
   const k=todayKey(); db.days[k]=db.days[k]||{reviews:0,newDone:0};
   db.days[k].reviews++; if(c.state==='new')db.days[k].newDone++;
   const ps=passAfter(c,g,now); p.pass=ps.pass; p.passDay=ps.passDay; if(g===1)p.miss=(c.miss||0)+1;
-  Object.assign(c,p); save(); showPass(c,ps.why);
+  srStuckMark(c,g); Object.assign(c,p); save(); showPass(c,ps.why);
   S0.done++; S0.sinceRest++;
   if(db.set.restEvery>0&&S0.sinceRest>=db.set.restEvery&&remaining()>0){S0.sinceRest=0;rest(nextCard)}
   else nextCard();
@@ -1175,6 +1199,7 @@ function undo(){
   const u=S0?.undo.pop(); if(!u){toast('戻せるものがありません');return}
   const c=db.cards.find(x=>x.id===u.before.id); for(const k of Object.keys(c))if(!(k in u.before))delete c[k]; Object.assign(c,u.before);
   const k=todayKey(); if(db.days[k]){db.days[k].reviews--;if(u.wasNew)db.days[k].newDone--}
+  if(u.stuck&&JSON.stringify(u.stuck)!==JSON.stringify(db.srStuck||{})){db.srStuck=u.stuck;db.srStuckDirty=Date.now()}
   S0.newQ=u.newQ; S0.done=u.done; db.log.length=Math.min(db.log.length,u.logLen); save();
   if(S0.batch||S0.quick){S0.retry=u.retry;S0.round2=u.round2}
   S0.newQ=S0.newQ.filter(id=>id!==c.id); S0.sinceRest=Math.max(0,S0.sinceRest-1); S0.cur=c; $('passLast').classList.add('hidden'); renderCard(c); toast('1つ戻しました');
@@ -1794,7 +1819,7 @@ function offerRestore(have){
 }
 async function autoBackup(){
   // 新しい端末（まだ一度も保存していない）では、先に Mac に大きいバックアップがないか確かめる
-  if(CLOUD){if(db.cards.length&&Date.now()-(db.lastBackup||0)>20*3600e3)backupToGh(false);return}
+  if(CLOUD){pushStuck();if(db.cards.length&&Date.now()-(db.lastBackup||0)>20*3600e3)backupToGh(false);return}
   if(!db.lastBackup&&db.cards.length<50){try{const r=await api('api/backup');if(r.ok){const o=await r.json();if(o.cards&&o.cards.length>db.cards.length+5){offerRestore(o.cards.length);return}}}catch(e){}}
   if(db.cards.length&&Date.now()-(db.lastBackup||0)>20*3600e3)backupToMac(false);
 }
