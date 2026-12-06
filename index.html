@@ -1994,7 +1994,16 @@ function renderAway(){
   b.classList.remove('hidden');
   b.innerHTML=`<span>${q?`AI の依頼 ${q}件は、Mac が起きたら作ります。`:'Mac がお休み中。AI と保存は Mac が起きたら。'}学習はそのまま使えます。</span>`;
 }
+function dropHadReady(){ // a SkillRise 候補 whose cards are already in the deck (they came in by themselves later) would only double them
+  const have=new Set(db.cards.map(c=>c.src).filter(Boolean)), fronts=new Set(db.cards.map(c=>String(c.front||'').trim()));
+  let ch=false;
+  db.aiReady=(db.aiReady||[]).map(x=>{ if(x.from!=='manabi'||x.err||x.id===aiFrom)return x;
+    const left=x.cards.filter(c=>c.sid?!have.has('sr:'+c.sid):!fronts.has(String(c.front||'').trim())); // same text only counts for an old card without sid
+    if(left.length!==x.cards.length){ch=true;return left.length?{...x,cards:left}:null} return x }).filter(Boolean);
+  if(ch)save();
+}
 function renderReady(){
+  dropHadReady();
   const list=db.aiReady||[];
   const row=x=>x.err?`<div class="ready"><div class="grow"><b>${esc(x.label)}</b><small>作れませんでした：${esc(x.err)}</small></div><button class="btn ghost" data-back="${x.id}">文章に戻す</button></div>`
     :`<div class="ready"><div class="grow"><b>${x.from==='manabi'?'SkillRise のカード':'AI が作ったカード'} ${x.cards.length}枚</b><small>「${esc(x.label)}」から ・ まだ追加していません</small></div><button class="btn" data-ready="${x.id}">確認して追加</button></div>`;
