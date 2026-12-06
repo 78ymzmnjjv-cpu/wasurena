@@ -176,6 +176,7 @@ body.studying .wrap{padding-bottom:16px}
 .face .q.long{font-family:var(--ja);font-size:1.2rem;font-weight:700;text-align:left;white-space:pre-wrap;width:100%}
 .face .q.xlong{font-size:1rem}
 .face .q,.face .a{white-space:pre-wrap}
+.srlink{margin-top:10px;font-size:.85rem;color:var(--sub);text-decoration:underline;text-underline-offset:3px;padding:6px 4px}
 .hook{margin-top:8px;padding:8px 14px;border-radius:16px;background:var(--leaf);font-size:.9rem;line-height:1.5;width:100%;text-align:left}
 .hook b{font-size:.74rem;color:var(--ok);margin-right:6px}
 .face .a.long{font-size:1.05rem;font-weight:500;text-align:left}
@@ -395,6 +396,7 @@ body.selmode .toast,body.sortmode .toast{bottom:calc(170px + env(safe-area-inset
         <img class="cimg hidden" id="qImg" alt="">
         <div class="a hidden" id="aText"></div>
         <div class="hook hidden" id="aHook"></div>
+        <a class="srlink hidden" id="aLink" target="_blank" rel="noopener">場面を見直す（SkillRise）</a>
         <img class="cimg hidden" id="aImg" alt="">
         <div class="judge hidden" id="judge"></div>
       </div>
@@ -1083,7 +1085,7 @@ function renderCard(c){
   $('progText').textContent=`残り ${left}`;
   const q=$('qText'); q.textContent=c.front; q.className='q'+(isLong(c.front)?' long':'')+(c.front.length>140?' xlong':'');
   setImg('qImg',c.img); setImg('aImg',null);
-  $('aText').classList.add('hidden'); $('judge').classList.add('hidden'); setHook('aHook',null);
+  $('aText').classList.add('hidden'); $('judge').classList.add('hidden'); setHook('aHook',null); $('aLink').classList.add('hidden');
   $('cardMeta').textContent=(c.state==='new'?'はじめて':c.state==='learning'?'覚えなおし中':`${c.reps}回目`)+(c.state==='new'?'':` ・ ${dots(c)}`);
   $('askArea').classList.remove('hidden'); $('gradeArea').classList.add('hidden');
   const ti=$('typeIn'); ti.value=''; ti.classList.toggle('hidden',!db.set.typing&&!S0.quick); // 早押し keeps the keyboard as a fallback
@@ -1114,6 +1116,7 @@ function reveal(){
   stopVoice(); // 聞き取り中に手で開いた時、古い聞き取りが答えを二重に読まないように
   const now=Date.now();
   $('aText').textContent=c.back; $('aText').className='a'+(isLong(c.back)?' long':''); setImg('aImg',c.bimg); setHook('aHook',c);
+  const lk=srLink(c.link); $('aLink').classList.toggle('hidden',!lk); if(lk)$('aLink').href=lk; // SkillRise card: back to the scene it came from
   $('askArea').classList.add('hidden'); $('gradeArea').classList.remove('hidden'); $('curveBox').open=!!db.set.showCurve;
   const typed=$('typeIn').value, res=judgeAnswer(typed,c.back);
   const j=$('judge');
@@ -1314,6 +1317,8 @@ const KB=(()=>{try{const d=JSON.parse($('kbDeck').textContent);return d&&Array.i
 const KB_DECK='切り返し', QK_N=10, QK_MS=3000;
 const kbInfo=new Map((KB?.cards||[]).map(k=>['kb:'+k.id,k]));
 const kbCards=()=>db.cards.filter(c=>typeof c.src==='string'&&c.src.startsWith('kb:'));
+// 早押し pool = the book + the 切り返し cards SkillRise handed over (qk). Only the book ones are synced with #kbDeck.
+const qkCards=()=>db.cards.filter(c=>c.qk||(typeof c.src==='string'&&c.src.startsWith('kb:')));
 function kbDiff(){
   const have=new Map(kbCards().map(c=>[c.src,c])), add=[], upd=[];
   for(const k of KB?.cards||[]){const c=have.get('kb:'+k.id);if(!c)add.push(k);else if(c.kbH!==k.h)upd.push([c,k])}
@@ -1328,9 +1333,9 @@ function kbSync(){
 }
 // Due ones first (most at risk), then new ones in book order within today's new-card limit, then the rest by risk
 function quickPick(now=Date.now()){
-  const cs=kbCards();
+  const cs=qkCards();
   const due=byRisk(cs.filter(c=>c.state!=='new'&&c.due<=now),now);
-  const nw=cs.filter(c=>c.state==='new'&&!(c.notBefore>now)).slice(0,newLeftToday());
+  const nw=cs.filter(c=>c.state==='new'&&!(c.notBefore>now)).sort((a,b)=>!!b.qk-!!a.qk).slice(0,newLeftToday()); // the ones just understood in SkillRise come before the book's
   const ahead=byRisk(cs.filter(c=>c.state!=='new'&&c.due>now),now);
   return [...due,...nw,...ahead].slice(0,QK_N).map(c=>c.id);
 }
@@ -1341,16 +1346,16 @@ function quickGo(){
 function renderQuick(){
   $('quickCard').classList.toggle('hidden',!KB); if(!KB)return;
   const have=kbCards().length, {add,upd}=kbDiff();
-  if(!have){
+  if(!have&&!qkCards().length){
     $('quickHint').textContent=`${KB.title}の${KB.n}題を、表＝お客様の断り、裏＝模範の切り返しと要点のカードにして、分野「${KB_DECK}」に入れます。断りが出たら、3秒以内に声で切り返す練習です。`;
     $('quickGo').textContent=`${KB.n}枚を入れて始める`; $('quickGo').disabled=false; $('kbSync').classList.add('hidden'); return}
-  const last=(db.quickRuns||[]).slice(-1)[0], n=quickPick().length;
-  $('quickHint').innerHTML=`断りが出たら、3秒以内に声で切り返す（${have}枚）。`+(last?`<br>前回：3秒以内 <b>${last.fast} / ${last.n}枚</b>（${Math.round(last.fast/last.n*100)}%）`:'');
+  const last=(db.quickRuns||[]).slice(-1)[0], n=quickPick().length, sr=qkCards().length-have;
+  $('quickHint').innerHTML=`断りが出たら、3秒以内に声で切り返す（${have?`${have}枚${sr?`＋SkillRise から${sr}枚`:''}`:`SkillRise から${sr}枚`}）。`+(last?`<br>前回：3秒以内 <b>${last.fast} / ${last.n}枚</b>（${Math.round(last.fast/last.n*100)}%）`:'');
   $('quickGo').textContent=n?`早押しを始める（${n}枚）`:'今日の新しいカードは上限です'; $('quickGo').disabled=!n;
   $('kbSync').classList.toggle('hidden',!add.length&&!upd.length);
   $('kbSync').textContent=`参考書の更新を入れる（新しい${add.length}枚・直った${upd.length}枚）`;
 }
-$('quickGo').onclick=()=>{if(!kbCards().length){const n=kbSync();toast(`分野「${KB_DECK}」に ${n}枚を入れました`)}quickGo()};
+$('quickGo').onclick=()=>{if(!qkCards().length){const n=kbSync();toast(`分野「${KB_DECK}」に ${n}枚を入れました`)}quickGo()};
 $('kbSync').onclick=()=>{const {upd}=kbDiff();
   if(upd.length&&!confirm(`参考書で直った ${upd.length}枚の文を新しくします（覚え具合はそのまま）。よろしいですか？`))return;
   toast(`${kbSync()}枚を参考書に合わせました`);renderHome()};
@@ -1902,6 +1907,20 @@ async function runAiQueue(){
 /* ========== 学びの本棚から届くカード ========== */
 // Mac の「学びの本棚」が wasurena/inbox/<id>.json（{deck,label,cards:[{front,back}]}）を置く。候補にして、受け取ったら消す
 let inboxBusy=false;
+// SkillRise cards. sid → src 'sr:<sid>' keeps one card per source card (a resend updates the text, the record stays); link leads back to the scene;
+// quick joins 早押し. db.srSeen = every sid ever taken, so one deleted here does not come back.
+const srLink=u=>typeof u==='string'&&u.length<300&&/^https:\/\/[\w.-]+(:\d+)?\/[\w\/%#.-]*$/.test(u)?u:null;
+function srAdd(cards,deck){
+  let add=0,upd=0; const seen=new Set(db.srSeen||[]);
+  for(const k of cards){
+    const src=k.sid?'sr:'+k.sid:null, f=k.front.trim(), b=k.back.trim();
+    let c=(src&&db.cards.find(x=>x.src===src))||db.cards.find(x=>!x.src&&x.front===f); // the second: added by hand from an earlier 候補
+    if(!c){ if(src&&seen.has(src))continue; if(!addCard(f,b,deck,false))continue; c=db.cards[db.cards.length-1]; c.srT=f+'\n'+b; add++ }
+    else if(c.src===src&&c.srT!==f+'\n'+b){ if(c.front+'\n'+c.back===c.srT){c.front=f;c.back=b;upd++} c.srT=f+'\n'+b } // text reworded here by hand is left alone
+    if(src){c.src=src;seen.add(src)} if(k.quick)c.qk=1; else delete c.qk; if(k.link)c.link=k.link; else delete c.link;
+  }
+  db.srSeen=[...seen].slice(-2000); save(); return {add,upd};
+}
 async function checkInbox(){
   if(!CLOUD||inboxBusy||!ghConf())return; inboxBusy=true;
   try{
@@ -1912,8 +1931,12 @@ async function checkInbox(){
       if(!seen.includes(id)&&!(db.aiReady||[]).some(x=>x.id===id)){
         const t=await ghGet('wasurena/inbox/'+f.name); if(t==null)continue;
         let j=null; try{j=JSON.parse(t)}catch(e){}
-        const cards=(j&&Array.isArray(j.cards)?j.cards:[]).filter(c=>c&&typeof c.front==='string'&&typeof c.back==='string'&&c.front.trim()&&c.back.trim()).slice(0,50).map(c=>({front:c.front.slice(0,500),back:c.back.slice(0,1000)}));
-        if(cards.length){
+        const cards=(j&&Array.isArray(j.cards)?j.cards:[]).filter(c=>c&&typeof c.front==='string'&&typeof c.back==='string'&&c.front.trim()&&c.back.trim()).slice(0,60).map(c=>({front:c.front.slice(0,500),back:c.back.slice(0,1000),...(typeof c.sid==='string'&&/^[\w:-]{3,40}$/.test(c.sid)?{sid:c.sid}:{}),...(c.quick===true?{quick:true}:{}),...(srLink(c.link)?{link:c.link}:{})}));
+        if(cards.length&&j.auto===true){ // SkillRise hands over what was understood there: straight into the deck, no check
+          const deck=String(j.deck||'').trim().slice(0,30), {add,upd}=srAdd(cards,!deck||deck===ALL?UNSORTED:deck);
+          if(add)toast(`SkillRise から ${add}枚を「${deck||UNSORTED}」に入れました`,5000); else if(upd)toast(`SkillRise のカード ${upd}枚を新しくしました`,4000);
+          if((add||upd)&&view==="home")renderHome()}
+        else if(cards.length){
           const deck=String(j.deck||'').trim().slice(0,30)||UNSORTED; if(deck!==ALL&&!db.decks.includes(deck))db.decks.push(deck);
           db.aiReady=[...(db.aiReady||[]),{id,deck:deck===ALL?UNSORTED:deck,label:String(j.label||'SkillRise').slice(0,40),from:'manabi',cards,t:Date.now()}];
           toast(`SkillRise から ${cards.length} 枚の候補が届きました`,4000)}
@@ -1952,7 +1975,7 @@ function renderReady(){
 }
 function keepEdits(){ // 開いている候補の手直しを、別の候補に切り替える前に残す
   const x=aiFrom&&(db.aiReady||[]).find(y=>y.id===aiFrom); if(!x)return;
-  x.cards=[...$('aiCands').querySelectorAll('.cand')].map(r=>({front:r.querySelector('.cf').value,back:r.querySelector('.cb').value})); save();
+  x.cards=[...$('aiCands').querySelectorAll('.cand')].map((r,i)=>({...x.cards[i],front:r.querySelector('.cf').value,back:r.querySelector('.cb').value})); save(); // ...x.cards[i] keeps sid / link of a SkillRise card
 }
 function openReady(id){
   const x=(db.aiReady||[]).find(y=>y.id===id); if(!x)return;
@@ -1966,8 +1989,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)pingMac()}
 setInterval(()=>{if(!document.hidden&&(macUp===false||(CLOUD||db.aiErr)&&(db.aiQueue||[]).length)){db.aiErr=null;pingMac()}},90000);
 function aiCount(){const n=$('aiCands').querySelectorAll('input:checked').length;$('aiAdd').textContent=`選んだ ${n} 枚を「${$('addDeck').value}」に追加`;$('aiAdd').disabled=!n}
 $('addDeck').addEventListener('change',()=>{if(!$('aiAdd').classList.contains('hidden'))aiCount()});
-$('aiAdd').onclick=()=>{let n=0;
-  $('aiCands').querySelectorAll('.cand').forEach(row=>{if(row.querySelector('input').checked)n+=addCard(row.querySelector('.cf').value,row.querySelector('.cb').value,$('addDeck').value,$('addRev').checked)});
+$('aiAdd').onclick=()=>{let n=0; const from=aiFrom&&(db.aiReady||[]).find(x=>x.id===aiFrom);
+  $('aiCands').querySelectorAll('.cand').forEach(row=>{const box=row.querySelector('input'); if(!box.checked)return;
+    const k=addCard(row.querySelector('.cf').value,row.querySelector('.cb').value,$('addDeck').value,$('addRev').checked), o=from?.cards?.[+box.dataset.i]; n+=k;
+    if(k&&o&&(o.sid||o.link)){const c=db.cards[db.cards.length-k]; if(o.sid&&!db.cards.some(x=>x.src==='sr:'+o.sid)){c.src='sr:'+o.sid;db.srSeen=[...new Set([...(db.srSeen||[]),c.src])]} if(srLink(o.link))c.link=o.link}});
   if(aiFrom){db.aiReady=(db.aiReady||[]).filter(x=>x.id!==aiFrom);aiFrom=null;renderReady()}
   save(); toast(`${n}枚を追加しました`); $('aiCands').innerHTML=''; $('aiAdd').classList.add('hidden'); $('aiText').value=''; $('aiPhotoClear').click();
   $('aiMsg').textContent='追加しました。続けて別の文章や写真からも作れます。';
