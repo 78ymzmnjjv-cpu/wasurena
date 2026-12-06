@@ -306,12 +306,13 @@ body.selmode .toast,body.sortmode .toast{bottom:calc(170px + env(safe-area-inset
 @keyframes pulse{from{transform:scale(1);opacity:.6}to{transform:scale(3.4);opacity:0}}
 .hidden{display:none !important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
+.srBack{margin-left:auto;margin-right:10px;font-size:14px;color:inherit;opacity:.75;text-decoration:none}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="logo"><i></i>&nbsp;&nbsp;リコロ</div>
+    <div class="logo"><i></i>&nbsp;&nbsp;リコロ</div><a class="srBack hidden" id="srBack" href="../">← SkillRise</a>
     <div class="retention-now" id="hdrInfo"></div>
   </header>
   <div class="away hidden" id="away"></div>
@@ -1171,6 +1172,7 @@ function srStuckMark(c,g){ // called before the grade is applied: a card seen fo
 }
 async function pushStuck(){
   if(!CLOUD||!db.srStuckDirty||!ghConf()||pushStuck.busy)return; pushStuck.busy=true;
+  if(await checkMoved()){pushStuck.busy=false;return}
   try{const m=db.srStuck||{}, mark=db.srStuckDirty; Object.keys(m).forEach(k=>{if(!(m[k]>Date.now()-7*DAY))delete m[k]});
     const sids=Object.keys(m).sort((a,b)=>m[b]-m[a]).slice(0,20);
     // at = when each one was forgotten, so SkillRise shows only the ones newer than the last look there
@@ -1702,7 +1704,8 @@ $('setAutoSpeak').onchange=e=>{db.set.autoSpeak=e.target.checked;save()};
 $('setVoice').onchange=e=>{db.set.voice=e.target.checked;save()};
 /* ========== Mac なしで使う（GitHub の機械で AI・保存） ========== */
 // GitHub Pages から開いた時は、Mac を一切使わない。AI は GitHub Actions（Max の枠）、保存は非公開リポジトリへ
-const CLOUD=/\.github\.io$/.test(location.hostname)||/[?&]cloud\b/.test(location.search); // ?cloud は試験用
+const INSR=!!window.RICOLO_IN_SR; // opened inside SkillRise (it serves this page with that flag): one app, one storage
+const CLOUD=INSR||/\.github\.io$/.test(location.hostname)||/[?&]cloud\b/.test(location.search); // ?cloud は試験用
 const ghConf=()=>{try{const v=localStorage.getItem('wasurena-gh')||'';const m=/^([\w.-]+\/[\w.-]+):(\S+)$/.exec(v);return m?{repo:m[1],key:m[2]}:null}catch(e){return null}};
 const GH_BRANCH='wasurena-data';
 function ghErr(r){const e=new Error(r.status===401||r.status===403?'GitHub の鍵が使えません。設定で鍵を入れ直してください':r.status===404?'GitHub の置き場が見つかりません。鍵を確かめてください':`GitHub がエラーを返しました（${r.status}）`);e.gh=true;e.status=r.status;return e}
@@ -1808,6 +1811,7 @@ async function backupToMac(manual,force){
   if(view==='set')renderBackupState();
 }
 async function backupToGh(manual,force){
+  if(await checkMoved()){if(manual)toast('このリコロは SkillRise の中へ引っ越したので、ここからは保存しません',5000);return}
   try{
     if(!db.lastBackup&&!force){ // この端末から初めての保存：GitHub に大きいバックアップがあれば上書きしない
       const t=await ghGet('wasurena/backup.json'); const have=t?(JSON.parse(t).cards||[]).length:0;
@@ -1823,11 +1827,13 @@ async function backupToGh(manual,force){
 let offered=false;
 function offerRestore(have){
   if(offered)return; offered=true;
-  if(confirm(`${CLOUD?'GitHub':'Mac'} に ${have} 枚のバックアップがあります（この端末は ${db.cards.length} 枚）。この端末に戻しますか？`))$('restoreMac').click();
+  if(confirm(`${CLOUD?'GitHub':'Mac'} に ${have} 枚のバックアップがあります（この端末は ${db.cards.length} 枚）。この端末に戻しますか？`))$('restoreMac').click(); else{db.restoreNo=1;save()}
 }
 async function autoBackup(){
   // 新しい端末（まだ一度も保存していない）では、先に Mac に大きいバックアップがないか確かめる
-  if(CLOUD){pushStuck();if(db.cards.length&&Date.now()-(db.lastBackup||0)>20*3600e3)backupToGh(false);return}
+  if(CLOUD){pushStuck();
+    if(!db.cards.length&&!db.lastBackup&&!db.restoreNo){try{const t=await ghGet('wasurena/backup.json');const have=t?(JSON.parse(t).cards||[]).length:0;if(have)offerRestore(have)}catch(e){}return} // a new place (new phone, or inside SkillRise): offer the cards kept on GitHub
+    if(db.cards.length&&Date.now()-(db.lastBackup||0)>20*3600e3)backupToGh(false);return}
   if(!db.lastBackup&&db.cards.length<50){try{const r=await api('api/backup');if(r.ok){const o=await r.json();if(o.cards&&o.cards.length>db.cards.length+5){offerRestore(o.cards.length);return}}}catch(e){}}
   if(db.cards.length&&Date.now()-(db.lastBackup||0)>20*3600e3)backupToMac(false);
 }
@@ -1838,8 +1844,11 @@ function renderBackupState(){
 $('backupNow').onclick=()=>backupToMac(true);
 $('restoreMac').onclick=async()=>{
   if(CLOUD){try{const t=await ghGet('wasurena/backup.json');if(!t)throw new Error('まだ GitHub にバックアップがありません');
-      const o=JSON.parse(t), apply=importData(o);
-      if(confirm(`GitHub のバックアップ（${o.cards.length}枚）で今のデータを置き換えますか？`))apply();
+      const o=JSON.parse(t), inB=new Set((o.cards||[]).flatMap(c=>[c.src,c.id].filter(Boolean))), fr=new Set((o.cards||[]).map(c=>String(c.front||'').trim()));
+      const only=db.cards.filter(c=>!(c.src&&inB.has(c.src))&&!inB.has(c.id)&&!fr.has(String(c.front||'').trim())); // only here: kept, never lost to a restore
+      if(Array.isArray(o.cards))o.cards=[...o.cards,...only];
+      const apply=importData(o);
+      if(confirm(`GitHub のバックアップ（${o.cards.length-only.length}枚）で今のデータを置き換えますか？${only.length?`\n（この端末にしかない ${only.length} 枚は残します）`:''}`))apply();
     }catch(e){toast(e.net?'GitHub につながりませんでした':e.message&&e.message!=='bad'?e.message:'GitHub から読み込めませんでした',5000)}return}
   try{const r=await api('api/backup');if(!r.ok)throw new Error((await r.json()).error);
     const day=r.headers.get('X-Backup-Date')||'', o=await r.json(), apply=importData(o);
@@ -1890,9 +1899,17 @@ function showCands(cards){
 }
 /* ========== Mac がお休みでも使う ========== */
 // 学習・追加・白紙テストはこの端末だけで動く。Mac が要るのは AI と保存だけなので、それは預かって後で進める
-let macUp=null, queueRunning=false;
+let macUp=null, queueRunning=false, movedAway=null;
+// After the move into SkillRise, a copy left on another home-screen icon must not take SkillRise's cards
+// or overwrite the backup with its older state: the inside copy leaves a note on GitHub, the others read it and stand aside.
+async function checkMoved(){
+  if(!CLOUD||!ghConf())return false;
+  if(INSR){ if(!db.movedSaid&&!checkMoved.busy){checkMoved.busy=1;try{await ghPut('wasurena/moved.json',JSON.stringify({to:'skillrise',at:Date.now()}),'moved');db.movedSaid=1;save()}catch(e){}finally{checkMoved.busy=0}} return false }
+  if(movedAway===null){try{movedAway=(await ghGet('wasurena/moved.json'))!=null}catch(e){return false}}
+  return movedAway;
+}
 async function pingMac(){
-  if(CLOUD){macUp=!!ghConf()&&navigator.onLine;renderAway();if(macUp){runAiQueue();autoBackup();checkInbox()}return macUp}
+  if(CLOUD){macUp=!!ghConf()&&navigator.onLine;renderAway();if(macUp){if(await checkMoved()){renderAway();return macUp}runAiQueue();autoBackup();checkInbox()}return macUp}
   try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),4000);
     const r=await fetch('api/ping?'+Date.now(),{signal:ac.signal,cache:'no-store'});clearTimeout(t);macUp=r.ok}catch(e){macUp=false}
   renderAway(); if(macUp){runAiQueue();autoBackup()}
@@ -1956,6 +1973,7 @@ function srAdd(cards,deck){
 }
 async function checkInbox(){
   if(!CLOUD||inboxBusy||!ghConf())return; inboxBusy=true;
+  if(await checkMoved()){inboxBusy=false;renderAway();return} // read the move note first, every time
   try{
     const r=await gh(`/contents/wasurena/inbox?ref=${GH_BRANCH}&t=${Date.now()}`); if(!r.ok)return; // 404 = 届いたものは無い
     const list=(await r.json()).filter(f=>f&&/^[\w-]{4,60}\.json$/.test(f.name||'')).slice(0,10);
@@ -1986,6 +2004,7 @@ function renderAway(){
     b.innerHTML=`<span><b>AI の依頼 ${q}件が止まっています</b>　${esc(db.aiErr)}</span><button class="btn" id="awayRetry">もう一度</button>`;
     $('awayRetry').onclick=()=>{db.aiErr=null;renderAway();runAiQueue()};return}
   if(CLOUD){
+    if(movedAway){b.classList.remove('hidden');b.innerHTML='<span><b>このリコロは SkillRise の中へ引っ越しました。</b>カードの受け取りと保存は止めています。SkillRise を開いて「リコロを開く」から使ってください。このアイコンはホーム画面から消して大丈夫です。</span>';return}
     if(!ghConf()){b.classList.remove('hidden');b.innerHTML='<span>SkillRise のカードと AI を使うには鍵が要ります。Mac の「鍵を渡す」ページで「鍵をコピー」を押してから →</span><button class="btn" id="awayKey">鍵を貼り付ける</button>';$('awayKey').onclick=pasteGhKey;return}
     if(q){b.classList.remove('hidden');b.innerHTML=`<span>AI の依頼 ${q}件を GitHub で作っています（1〜3分）。</span>`;return}
     if(macUp===false){b.classList.remove('hidden');b.innerHTML='<span>電波がないので、AI と保存は後で。学習はそのまま使えます。</span>';return}
@@ -2458,6 +2477,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(c
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 loadDB().then(()=>{
+  if(INSR){$('srBack').classList.remove('hidden');$('aLink').removeAttribute('target')} // the scene opens in the same app, and back comes back here
   if(CLOUD){$('backupNow').textContent='今すぐ GitHub に保存'; $('aiMsg').textContent='GitHub の機械（Claude）が読んで、試験に出そうなところをカードにします（1〜3分）。Mac は使いません。';$('restoreMac').textContent='GitHub から戻す';
     $('backupHint').textContent='1日1回、GitHub の非公開の置き場に自動でバックアップします（前の版も残ります）。電波がない日は次に開いた時に保存します。カードはこの iPhone の中にあるので、電波が無くても学習は続けられます。';
     addEventListener('online',()=>pingMac())}
