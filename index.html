@@ -1746,15 +1746,23 @@ function renderGh(){
   $('ghCard').classList.toggle('hidden',!CLOUD); if(!CLOUD)return;
   const c=ghConf(); $('ghState').innerHTML=c?`鍵：<b>入っています</b>（${esc(c.repo)}）`:'<b>まだ鍵がありません。</b>Mac の「鍵を渡す」ページでコピーして、ここに貼り付けてください';
 }
-$('ghSave').onclick=async()=>{
-  const v=$('ghIn').value.trim(); if(!/^[\w.-]+\/[\w.-]+:\S+$/.test(v)){toast('鍵の形が違います。「鍵を渡す」ページのコピーをそのまま貼ってください',5000);return}
+$('ghSave').onclick=()=>saveGhKey($('ghIn').value.trim());
+// One tap on the top band: read the clipboard (iOS asks with its own small "Paste" bubble) and save
+async function pasteGhKey(){
+  let v=''; try{v=(await navigator.clipboard.readText()).trim()}catch(e){}
+  if(!v){toast('貼り付けられませんでした。設定の「Mac なしで使う」の欄に貼り付けてください',6000);show('set');setTimeout(()=>{$('ghCard').scrollIntoView({block:'center'});$('ghIn').focus()},200);return}
+  await saveGhKey(v);
+}
+async function saveGhKey(v){
+  if(!/^[\w.-]+\/[\w.-]+:\S+$/.test(v)){toast('鍵の形が違います。「鍵を渡す」ページのコピーをそのまま貼ってください',5000);return}
   let old=''; try{old=localStorage.getItem('wasurena-gh')||'';localStorage.setItem('wasurena-gh',v)}catch(e){toast('この端末に保存できませんでした');return}
   try{const r=await gh('');if(!r.ok)throw ghErr(r);$('ghIn').value='';renderGh();toast('鍵を保存しました。GitHub につながりました');pingMac()}
   catch(e){
-    if(e.net){$('ghIn').value='';renderGh();toast('保存しました（いまは GitHub につながらないので、確かめは後で）',5000);return}
+    if(e.net){$('ghIn').value='';renderGh();renderAway();toast('保存しました（いまは GitHub につながらないので、確かめは後で）',5000);return}
     try{old?localStorage.setItem('wasurena-gh',old):localStorage.removeItem('wasurena-gh')}catch(_){}  // 使えない鍵は保存しない
     renderGh(); toast(e.message,5000)}
-};
+  renderAway(); if(ghConf()&&typeof checkInbox==='function')checkInbox();
+}
 
 /* ========== バックアップ（案3） ========== */
 // Mac の窓口は、この印の付いた同じサイトからの呼び出しだけを受け付ける
@@ -1978,7 +1986,7 @@ function renderAway(){
     b.innerHTML=`<span><b>AI の依頼 ${q}件が止まっています</b>　${esc(db.aiErr)}</span><button class="btn" id="awayRetry">もう一度</button>`;
     $('awayRetry').onclick=()=>{db.aiErr=null;renderAway();runAiQueue()};return}
   if(CLOUD){
-    if(!ghConf()){b.classList.remove('hidden');b.innerHTML='<span>AI と保存を使うには、設定で GitHub の鍵を入れてください。学習はそのまま使えます。</span>';return}
+    if(!ghConf()){b.classList.remove('hidden');b.innerHTML='<span>SkillRise のカードと AI を使うには鍵が要ります。Mac の「鍵を渡す」ページで「鍵をコピー」を押してから →</span><button class="btn" id="awayKey">鍵を貼り付ける</button>';$('awayKey').onclick=pasteGhKey;return}
     if(q){b.classList.remove('hidden');b.innerHTML=`<span>AI の依頼 ${q}件を GitHub で作っています（1〜3分）。</span>`;return}
     if(macUp===false){b.classList.remove('hidden');b.innerHTML='<span>電波がないので、AI と保存は後で。学習はそのまま使えます。</span>';return}
     b.classList.add('hidden');return}
