@@ -113,6 +113,7 @@ textarea{min-height:120px;resize:vertical}
 @keyframes up{from{opacity:0;transform:translateY(10px) scale(.98)}}
 .face .meta{position:absolute;top:14px;left:18px;font-size:.74rem;color:var(--ink2);background:rgba(255,255,255,.7);padding:2px 10px;border-radius:99px}
 .speak{position:absolute;top:6px;right:8px;background:none;border:0;min-width:44px;min-height:44px;display:grid;place-items:center;color:var(--ink)}
+.points{margin-top:10px;width:100%;box-sizing:border-box;text-align:left;background:#fff;border-radius:14px;padding:10px 14px;font-size:.88rem;line-height:1.6}.points b{display:block}.points .ps{display:block;color:var(--sub);font-size:.82rem}.points .ph{color:#1c7a4a}.points .pm{color:#8a5a00}.points .pw{color:var(--sub)}
 .judge{margin-top:10px;font-size:.9rem;font-weight:700;background:#fff;border-radius:99px;padding:4px 14px}
 .judge.ok{color:var(--ok)} .judge.close{color:#a6700a} .judge.ng{color:var(--again)}
 /* 切り返しの早押し（案9）：3秒の残り時間 */
@@ -401,6 +402,7 @@ body.selmode .toast,body.sortmode .toast{bottom:calc(170px + env(safe-area-inset
         <a class="srlink hidden" id="aLink" target="_blank" rel="noopener">場面を見直す（SkillRise）</a>
         <img class="cimg hidden" id="aImg" alt="">
         <div class="judge hidden" id="judge"></div>
+        <div class="points hidden" id="points"></div>
       </div>
       <div class="qk hidden" id="qk" aria-live="polite"><b id="qkNum">3</b><div class="bar"><i id="qkBar"></i></div><span id="qkMsg"></span></div>
       <div id="askArea">
@@ -801,7 +803,7 @@ const KEY='wasurena.v1';
 const ALL='すべて', UNSORTED='未分類';
 const DEF=()=>({aiQueue:[],aiReady:[],cards:[],decks:[UNSORTED,'英単語'],set:{ret:90,newPerDay:40,np40:1,restEvery:10,typing:false,reviewCap:150,autoSpeak:false,k:1,batchN:10,remindAt:'08:00'},days:{},deck:ALL,log:[],recalls:[]});
 let db=DEF();
-function merge(o){const d=DEF();db={...d,...o,set:{...d.set,...(o.set||{})}};['log','recalls','cards'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});if(!(o.set||{}).np40){db.set.np40=1;if(db.set.newPerDay<40)db.set.newPerDay=40}normDecks();migrateCards()}   // 2026-12-13: daily new cards 20 → 40 once; a number set by hand afterwards stays
+function merge(o){const d=DEF();db={...d,...o,set:{...d.set,...(o.set||{})}};['log','recalls','cards'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});if(!(o.set||{}).np40){db.set.np40=1;if(db.set.newPerDay<40)db.set.newPerDay=40}normDecks();migrateCards()}   // 2026-12-13: SkillRise now hands every card of a book (about 110 at once), so the daily new cards go 20 → 40 once; a number set by hand afterwards stays
 // Cards without a category go to 未分類; the deck list always holds 未分類 and every category a card uses.
 function normDecks(){
   const ok=d=>typeof d==='string'&&d.trim()&&d!==ALL;
@@ -814,7 +816,7 @@ const idb={db:null,
   open(){return new Promise((res,rej)=>{const r=indexedDB.open('wasurena',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(this.db=r.result);r.onerror=()=>rej(r.error)})},
   get(k){return new Promise((res,rej)=>{const q=this.db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
   put(k,v){return new Promise((res,rej)=>{const tx=this.db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})}};
-let useIDB=false, saveT=null;
+let useIDB=false, saveT=null, dbReady=false;
 async function loadDB(){
   let a=null,b=null;
   try{await idb.open();useIDB=true;a=await idb.get('db')}catch(e){useIDB=false}
@@ -827,8 +829,20 @@ function save(){db.savedAt=Date.now();clearTimeout(saveT);saveT=setTimeout(flush
 function flush(){
   clearTimeout(saveT);saveT=null;
   const ls=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('保存できませんでした。容量がいっぱいかもしれません',5000)}};
-  if(useIDB)idb.put('db',db).catch(ls); else ls();
+  const done=useIDB?idb.put('db',db).catch(ls):Promise.resolve(ls());
+  if(INSR)writeSum();
+  return done; // resolved once the cards are really on disk
 }
+// 案1: a small summary for SkillRise's entry button (same storage): due times of the next two days and today's new share, so it can count "today N" by itself later
+function writeSum(){try{
+  const now=Date.now(), until=now+2*DAY, dues=[]; let avail=0;
+  const books={}; // 案E: per SkillRise book, [last,S] of each card studied (SkillRise works out today's retention itself)
+  for(const c of db.cards){if(c.state==='new'){if(!(c.notBefore>now))avail++}else if(c.due<=until)dues.push(c.due);
+    const m=typeof c.src==='string'&&/^sr:([\w-]+):[ck]\d+$/.exec(c.src); // the book's own cards only (型・切り返し), with the personal multiplier リコロ itself uses
+    if(m&&c.state!=='new'&&c.last&&c.S)(books[m[1]]=books[m[1]]||[]).push([c.last,Math.round(c.S*K()*100)/100,c.src.slice(3)])}
+  dues.sort((a,b)=>a-b);
+  localStorage.setItem('ricolo-sum',JSON.stringify({at:now,day:todayKey(now),dues:dues.slice(0,500),avail,perDay:db.set.newPerDay,done:(db.days[todayKey(now)]&&db.days[todayKey(now)].newDone)||0,cap:db.set.reviewCap,had:(db.srSeen||[]).slice(-600),books,back:!!(db.lastBackup||db.restoreNo)}));
+}catch(e){}}
 addEventListener('pagehide',()=>{if(saveT)flush()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveT)flush()});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -1096,7 +1110,7 @@ function renderCard(c){
   $('progText').textContent=`残り ${left}`;
   const q=$('qText'); q.textContent=c.front; q.className='q'+(isLong(c.front)?' long':'')+(c.front.length>140?' xlong':'');
   setImg('qImg',c.img); setImg('aImg',null);
-  $('aText').classList.add('hidden'); $('judge').classList.add('hidden'); setHook('aHook',null); $('aLink').classList.add('hidden');
+  $('aText').classList.add('hidden'); $('judge').classList.add('hidden'); $('points').classList.add('hidden'); pgen++; setHook('aHook',null); $('aLink').classList.add('hidden');
   $('cardMeta').textContent=(c.state==='new'?'はじめて':c.state==='learning'?'覚えなおし中':`${c.reps}回目`)+(c.state==='new'?'':` ・ ${dots(c)}`);
   $('askArea').classList.remove('hidden'); $('gradeArea').classList.add('hidden');
   const ti=$('typeIn'); ti.value=''; ti.classList.toggle('hidden',!db.set.typing&&!S0.quick); // 早押し keeps the keyboard as a fallback
@@ -1127,12 +1141,13 @@ function reveal(){
   stopVoice(); // 聞き取り中に手で開いた時、古い聞き取りが答えを二重に読まないように
   const now=Date.now();
   $('aText').textContent=c.back; $('aText').className='a'+(isLong(c.back)?' long':''); setImg('aImg',c.bimg); setHook('aHook',c);
-  const lk=srLink(c.link); $('aLink').classList.toggle('hidden',!lk); if(lk)$('aLink').href=lk; // SkillRise card: back to the scene it came from
+  const lk=srLink(c.link); $('aLink').classList.toggle('hidden',!lk); if(lk)$('aLink').href=INSR&&lk.includes('#')?'../#'+lk.split('#')[1]:lk; // SkillRise card: back to the scene it came from
   $('askArea').classList.add('hidden'); $('gradeArea').classList.remove('hidden'); $('curveBox').open=!!db.set.showCurve;
   const typed=$('typeIn').value, res=judgeAnswer(typed,c.back);
   const j=$('judge');
   if(res===null){j.classList.add('hidden')}
   else{j.classList.remove('hidden');j.className='judge '+res;j.textContent=res==='self'?`あなたの答え：${typed}（見比べて採点してください）`:res==='ok'?'✓ 正解':res==='close'?`△ おしい：${typed}（覚えていたなら「覚えてた」でOK）`:`✗ あなたの答え：${typed}`}
+  pointsFor(c,typed,res);
   const p=previewAll(c,now);
   document.querySelectorAll('#grades button').forEach((b,i)=>{
     b.querySelector('small').textContent=fmtIvl(p[i].due-now)+'後';
@@ -1181,6 +1196,7 @@ async function pushStuck(){
 }
 function grade(g){
   const c=S0?.cur; if(!c||$('gradeArea').classList.contains('hidden'))return;
+  pgen++; // a late 要点 reply must not touch the next card
   stopVoice(); // 読み上げ中にボタンで採点 → 休憩に入っても古い続きが聞き取りを始めない
   const now=Date.now(), p=previewAll(c,now)[g-1];
   S0.undo.push({before:{...c},wasNew:c.state==='new',newQ:[...S0.newQ],done:S0.done,logLen:db.log.length,retry:S0.retry&&[...S0.retry],round2:S0.round2,stuck:{...(db.srStuck||{})}});
@@ -1222,7 +1238,8 @@ function finishStudy(){
   $('progBar').style.width='100%'; $('progText').textContent='';
   if(S0.quick){autoBackup();finishQuick();return}
   $('doneTitle').textContent=S0.batch?'テストおわり':S0.red?'赤のカードはおしまい':S0.flow?'ひと区切りです':'今日の分はおしまい';
-  $('backHome').textContent=S0.red?'記憶の地図へ':'ホームへ';
+  $('backHome').textContent=S0.fromSr?'SkillRise に戻る':S0.red?'記憶の地図へ':'ホームへ';
+  if(S0.fromSr)$('doneTitle').textContent='この場面のカードはおしまい';
   $('batchNext').classList.toggle('hidden',!S0.batch); $('backHome').classList.toggle('plain',!!S0.batch);
   if(S0.batch){autoBackup();askHooks();finishBatch();return}
   const now=Date.now(), cs=db.cards.filter(inDeck);
@@ -1232,7 +1249,7 @@ function finishStudy(){
   let extra='';
   if(S0.flow==='morning'){const k=nightDone(true);extra=`<br>昨夜の${S0.ids.length}枚のうち、すぐ思い出せたのは ${k}枚でした。`}
   if(S0.flow==='night')extra=`<br>明日の朝、この${S0.ids.length}枚をもう一度テストします。おやすみなさい。`;
-  $('doneText').innerHTML=`${S0.done}枚・${mins}分でした。`+extra+(nextDue&&!(S0.flow&&nextRun(now))&&S0.flow!=='night'?`<br>次のカードは ${fmtIvl(nextDue.due-now)}後 に出てきます。`:'');
+  $('doneText').innerHTML=(mins<1?`${S0.done}枚、おわりました。`:`${S0.done}枚・${mins}分でした。`)+extra+(nextDue&&!(S0.flow&&nextRun(now))&&S0.flow!=='night'?`<br>次のカードは ${fmtIvl(nextDue.due-now)}後 に出てきます。`:'');
   if(S0.flow)offerNext();
 }
 // Morning test bookkeeping: cards answered in this run leave last night's set; all answered (or finished) = tested.
@@ -1258,7 +1275,7 @@ $('curveBox').ontoggle=()=>{if(db.set.showCurve!==$('curveBox').open){db.set.sho
 $('undoBtn').onclick=undo;
 $('speakBtn').onclick=()=>S0?.cur&&speak(S0.cur.front);
 $('quitStudy').onclick=()=>{clearInterval(S0?.tick);if(S0?.flow==='morning'&&$('studyDone').classList.contains('hidden'))nightDone(false);if(restTimer){clearInterval(restTimer);$('restOv').classList.remove('on')}show(S0?.red?'mem':'home')};
-$('backHome').onclick=()=>show(S0?.red?'mem':'home');
+$('backHome').onclick=()=>{if(S0?.fromSr){if(history.length>1&&document.referrer.startsWith(location.origin+'/')&&!/\/ricolo\//.test(document.referrer))history.back();else location.href='../';return}show(S0?.red?'mem':'home')}; // 案4: a run started from a SkillRise scene goes back there
 document.addEventListener('keydown',e=>{
   if(view!=='study'||e.isComposing||e.keyCode===229||e.target===$('typeIn'))return;
   if($('restOv').classList.contains('on')){if(e.key==='Escape'||e.key===' '){e.preventDefault();rest.end()}return}
@@ -1491,6 +1508,23 @@ function listenAnswer(c,tries){
     if(why==='denied'||why==='start'||why==='none'||!voiceMode())return;
     if(tries<1)listenAnswer(c,tries+1); else{voiceOnce=voiceMode()||once;reveal()} // 黙ったままなら答えを見せる
   },t=>{if(S0?.cur===c)qkMark('voice');$('typeIn').classList.remove('hidden');$('typeIn').value=t});
+}
+// 案D: inside SkillRise, an answer said (or typed) for a SkillRise card goes to the Mac's AI, which splits the model answer into points said / missed.
+// Shown under the answer; the grade stays the user's own (the suggestion only highlights a button).
+let pgen=0; // a reply belongs to one reveal only: a later reveal, a grade or the next card makes it stale
+function pointsFor(c,typed,res){
+  const my=++pgen, box=$('points'); box.classList.add('hidden'); box.innerHTML='';
+  if(S0.quick||S0.batch||!INSR||!(typeof c.src==='string'&&c.src.startsWith('sr:'))||res===null||res==='ok'||typed.trim().length<4||!navigator.onLine)return;
+  box.classList.remove('hidden'); box.innerHTML='<span class="pw">要点を見ています…</span>';
+  const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),45000);
+  fetch('../api/judge-card',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({front:c.front,back:c.back,said:typed}),signal:ctl.signal})
+    .then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+      if(my!==pgen||S0?.cur!==c||$('gradeArea').classList.contains('hidden'))return;
+      const hit=(j.hit||[]).slice(0,6), miss=(j.miss||[]).slice(0,6), n=hit.length+miss.length; if(!n){box.classList.add('hidden');return}
+      box.innerHTML=`<b>要点 ${hit.length}/${n} 言えた</b>${j.say?`<span class="ps">${esc(j.say)}</span>`:''}`+hit.map(x=>`<div class="ph">✓ ${esc(x)}</div>`).join('')+miss.map(x=>`<div class="pm">・${esc(x)}</div>`).join('');
+      const g=j.grade==='ok'?2:j.grade==='no'?0:1; document.querySelectorAll('#grades button').forEach((b,i)=>b.classList.toggle('sug',i===g));
+      box.scrollIntoView({block:'nearest',behavior:'smooth'});
+    }).catch(()=>{if(my===pgen)box.innerHTML='<span class="pw">いまは要点を見られません（自分で見比べて採点してください）</span>'}).finally(()=>clearTimeout(t));
 }
 function gradeFromSpeech(t,res){
   t=t.replace(/\s/g,'');
@@ -1756,10 +1790,20 @@ async function pasteGhKey(){
   if(!v){toast('貼り付けられませんでした。設定の「Mac なしで使う」の欄に貼り付けてください',6000);show('set');setTimeout(()=>{$('ghCard').scrollIntoView({block:'center'});$('ghIn').focus()},200);return}
   await saveGhKey(v);
 }
-async function saveGhKey(v){
+// 案3: inside SkillRise the Mac that serves this page also hands the key (its own guard: this Mac and the tailnet only, our page only). No paste.
+let autoKeyBusy=false;
+async function autoKey(loud){
+  if(!INSR||autoKeyBusy||(ghConf()&&!loud))return false; autoKeyBusy=true;
+  try{const r=await fetch('../api/ricolo-key',{headers:{'X-Ricolo':'1'},cache:'no-store'});const j=await r.json().catch(()=>({}));
+    if(!r.ok||typeof j.v!=='string'){if(loud)toast(j.error||'Mac から鍵を受け取れませんでした。Mac が起きているか確かめてください',6000);return false}
+    await saveGhKey(j.v,!loud); return !!ghConf()}
+  catch(e){if(loud)toast('Mac につながりませんでした。Mac が起きている時にもう一度',6000);return false}
+  finally{autoKeyBusy=false}
+}
+async function saveGhKey(v,quiet){
   if(!/^[\w.-]+\/[\w.-]+:\S+$/.test(v)){toast('鍵の形が違います。「鍵を渡す」ページのコピーをそのまま貼ってください',5000);return}
   let old=''; try{old=localStorage.getItem('wasurena-gh')||'';localStorage.setItem('wasurena-gh',v)}catch(e){toast('この端末に保存できませんでした');return}
-  try{const r=await gh('');if(!r.ok)throw ghErr(r);$('ghIn').value='';renderGh();toast('鍵を保存しました。GitHub につながりました');pingMac()}
+  try{const r=await gh('');if(!r.ok)throw ghErr(r);$('ghIn').value='';renderGh();if(!quiet)toast('鍵を保存しました。GitHub につながりました');pingMac()}
   catch(e){
     if(e.net){$('ghIn').value='';renderGh();renderAway();toast('保存しました（いまは GitHub につながらないので、確かめは後で）',5000);return}
     try{old?localStorage.setItem('wasurena-gh',old):localStorage.removeItem('wasurena-gh')}catch(_){}  // 使えない鍵は保存しない
@@ -1817,7 +1861,7 @@ async function backupToGh(manual,force){
       const t=await ghGet('wasurena/backup.json'); const have=t?(JSON.parse(t).cards||[]).length:0;
       if(have>db.cards.length){ // 履歴にしか残らなくなるので、GitHub のほうが多ければ必ず聞く
         if(manual&&confirm(`GitHub には ${have} 枚のバックアップがあります。この端末の ${db.cards.length} 枚で上書きしますか？\n（先に「GitHub から戻す」を使うこともできます）`))return backupToGh(true,true);
-        if(!manual)offerRestore(have); return}
+        if(!manual&&!db.restoreNo)offerRestore(have); return}
     }
     await ghPut('wasurena/backup.json',JSON.stringify(forBackup()),`backup ${db.cards.length} cards`);
     db.lastBackup=Date.now(); save(); if(manual)toast(`GitHub に保存しました（${db.cards.length}枚）`);
@@ -1832,7 +1876,10 @@ function offerRestore(have){
 async function autoBackup(){
   // 新しい端末（まだ一度も保存していない）では、先に Mac に大きいバックアップがないか確かめる
   if(CLOUD){pushStuck();
-    if(!db.cards.length&&!db.lastBackup&&!db.restoreNo){try{const t=await ghGet('wasurena/backup.json');const have=t?(JSON.parse(t).cards||[]).length:0;if(have)offerRestore(have)}catch(e){}return} // a new place (new phone, or inside SkillRise): offer the cards kept on GitHub
+    // a new place (new phone, or inside SkillRise): offer the cards kept on GitHub. Cards SkillRise handed here directly do not make it an old place,
+    // and a place that never restored or saved must not overwrite a bigger backup with its few new cards
+    const onlySr=!db.cards.some(c=>!(typeof c.src==='string'&&c.src.startsWith('sr:')));
+    if(onlySr&&!db.lastBackup&&!db.restoreNo){let have=0;try{const t=await ghGet('wasurena/backup.json');have=t?(JSON.parse(t).cards||[]).length:0}catch(e){return}if(have){offerRestore(have);return}}
     if(db.cards.length&&Date.now()-(db.lastBackup||0)>20*3600e3)backupToGh(false);return}
   if(!db.lastBackup&&db.cards.length<50){try{const r=await api('api/backup');if(r.ok){const o=await r.json();if(o.cards&&o.cards.length>db.cards.length+5){offerRestore(o.cards.length);return}}}catch(e){}}
   if(db.cards.length&&Date.now()-(db.lastBackup||0)>20*3600e3)backupToMac(false);
@@ -1849,6 +1896,7 @@ $('restoreMac').onclick=async()=>{
       if(Array.isArray(o.cards))o.cards=[...o.cards,...only];
       const apply=importData(o);
       if(confirm(`GitHub のバックアップ（${o.cards.length-only.length}枚）で今のデータを置き換えますか？${only.length?`\n（この端末にしかない ${only.length} 枚は残します）`:''}`))apply();
+      db.restoreNo=1;save(); // answered either way: not asked again at every open
     }catch(e){toast(e.net?'GitHub につながりませんでした':e.message&&e.message!=='bad'?e.message:'GitHub から読み込めませんでした',5000)}return}
   try{const r=await api('api/backup');if(!r.ok)throw new Error((await r.json()).error);
     const day=r.headers.get('X-Backup-Date')||'', o=await r.json(), apply=importData(o);
@@ -1904,7 +1952,8 @@ let macUp=null, queueRunning=false, movedAway=null;
 // or overwrite the backup with its older state: the inside copy leaves a note on GitHub, the others read it and stand aside.
 async function checkMoved(){
   if(!CLOUD||!ghConf())return false;
-  if(INSR){ if(!db.movedSaid&&!checkMoved.busy){checkMoved.busy=1;try{await ghPut('wasurena/moved.json',JSON.stringify({to:'skillrise',at:Date.now()}),'moved');db.movedSaid=1;save()}catch(e){}finally{checkMoved.busy=0}} return false }
+  // the move note goes out only once this place is really in use (restored, declined, saved, or cards of its own): a key that arrived by itself is not a move
+  if(INSR){ if(!db.movedSaid&&!checkMoved.busy&&(db.lastBackup||db.restoreNo||db.cards.some(c=>!(typeof c.src==='string'&&c.src.startsWith('sr:'))))){checkMoved.busy=1;try{await ghPut('wasurena/moved.json',JSON.stringify({to:'skillrise',at:Date.now()}),'moved');db.movedSaid=1;save()}catch(e){}finally{checkMoved.busy=0}} return false }
   if(movedAway===null){try{movedAway=(await ghGet('wasurena/moved.json'))!=null}catch(e){return false}}
   return movedAway;
 }
@@ -1971,6 +2020,33 @@ function srAdd(cards,deck){
   }
   db.srSeen=[...seen].slice(-2000); save(); return {add,upd};
 }
+const inboxHad=id=>(db.inboxSeen||[]).includes(id)||(db.aiReady||[]).some(x=>x.id===id);
+// One file from SkillRise (or 学びの本棚): auto → straight into the deck, otherwise a candidate to check. The id is remembered so it is taken once.
+function takeIn(id,j){
+  if(inboxHad(id))return; // the other path (tray / GitHub) got here first
+  const cards=(j&&Array.isArray(j.cards)?j.cards:[]).filter(c=>c&&typeof c.front==='string'&&typeof c.back==='string'&&c.front.trim()&&c.back.trim()).slice(0,60).map(c=>({front:c.front.slice(0,500),back:c.back.slice(0,1000),...(typeof c.sid==='string'&&/^[\w:-]{3,40}$/.test(c.sid)?{sid:c.sid}:{}),...(c.quick===true?{quick:true}:{}),...(srLink(c.link)?{link:c.link}:{})}));
+  if(cards.length&&j.auto===true){ // SkillRise hands over what was understood there: straight into the deck, no check
+    const deck=String(j.deck||'').trim().slice(0,30), {add,upd}=srAdd(cards,!deck||deck===ALL?UNSORTED:deck);
+    if(add)toast(`SkillRise から ${add}枚を「${deck||UNSORTED}」に入れました`,5000); else if(upd)toast(`SkillRise のカード ${upd}枚を新しくしました`,4000);
+    if((add||upd)&&view==="home")renderHome()}
+  else if(cards.length){
+    const deck=String(j.deck||'').trim().slice(0,30)||UNSORTED; if(deck!==ALL&&!db.decks.includes(deck))db.decks.push(deck);
+    db.aiReady=[...(db.aiReady||[]),{id,deck:deck===ALL?UNSORTED:deck,label:String(j.label||'SkillRise').slice(0,40),from:'manabi',cards,t:Date.now()}];
+    toast(`SkillRise から ${cards.length} 枚の候補が届きました`,4000)}
+  db.inboxSeen=[...(db.inboxSeen||[]),id].slice(-100); save();
+}
+// 案2: SkillRise puts the same file straight into this app's storage (ricolo-hand), so it arrives without GitHub or a key
+function takeHand(){
+  if(!dbReady)return; let q=[]; try{q=JSON.parse(localStorage.getItem('ricolo-hand')||'[]')}catch(e){}
+  if(!Array.isArray(q)||!q.length)return;
+  const done=new Set();
+  for(const h of q){ if(!h||typeof h.id!=='string'||!/^in-[\w-]{4,60}$/.test(h.id))continue; done.add(h.id); try{takeIn(h.id,h)}catch(e){} }
+  // the tray is emptied only after the cards are on disk: closing the app in that instant must not lose them (taking them twice is harmless, the id is remembered)
+  flush().then(()=>{try{const now=JSON.parse(localStorage.getItem('ricolo-hand')||'[]');const left=Array.isArray(now)?now.filter(h=>h&&typeof h.id==='string'&&/^in-[\w-]{4,60}$/.test(h.id)&&!done.has(h.id)):[];left.length?localStorage.setItem('ricolo-hand',JSON.stringify(left)):localStorage.removeItem('ricolo-hand')}catch(e){}});
+  renderReady(); if(view==='home')renderHome();
+}
+addEventListener('storage',e=>{if(e.key==='ricolo-hand'&&e.newValue)takeHand()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)takeHand();else if(INSR&&dbReady)writeSum()});
 async function checkInbox(){
   if(!CLOUD||inboxBusy||!ghConf())return; inboxBusy=true;
   if(await checkMoved()){inboxBusy=false;renderAway();return} // read the move note first, every time
@@ -1978,22 +2054,13 @@ async function checkInbox(){
     const r=await gh(`/contents/wasurena/inbox?ref=${GH_BRANCH}&t=${Date.now()}`); if(!r.ok)return; // 404 = 届いたものは無い
     const list=(await r.json()).filter(f=>f&&/^[\w-]{4,60}\.json$/.test(f.name||'')).slice(0,10);
     for(const f of list){
-      const id='in-'+f.name.slice(0,-5), seen=db.inboxSeen||[];
-      if(!seen.includes(id)&&!(db.aiReady||[]).some(x=>x.id===id)){
+      const id='in-'+f.name.slice(0,-5);
+      if(!inboxHad(id)){
         const t=await ghGet('wasurena/inbox/'+f.name); if(t==null)continue;
         let j=null; try{j=JSON.parse(t)}catch(e){}
-        const cards=(j&&Array.isArray(j.cards)?j.cards:[]).filter(c=>c&&typeof c.front==='string'&&typeof c.back==='string'&&c.front.trim()&&c.back.trim()).slice(0,60).map(c=>({front:c.front.slice(0,500),back:c.back.slice(0,1000),...(typeof c.sid==='string'&&/^[\w:-]{3,40}$/.test(c.sid)?{sid:c.sid}:{}),...(c.quick===true?{quick:true}:{}),...(srLink(c.link)?{link:c.link}:{})}));
-        if(cards.length&&j.auto===true){ // SkillRise hands over what was understood there: straight into the deck, no check
-          const deck=String(j.deck||'').trim().slice(0,30), {add,upd}=srAdd(cards,!deck||deck===ALL?UNSORTED:deck);
-          if(add)toast(`SkillRise から ${add}枚を「${deck||UNSORTED}」に入れました`,5000); else if(upd)toast(`SkillRise のカード ${upd}枚を新しくしました`,4000);
-          if((add||upd)&&view==="home")renderHome()}
-        else if(cards.length){
-          const deck=String(j.deck||'').trim().slice(0,30)||UNSORTED; if(deck!==ALL&&!db.decks.includes(deck))db.decks.push(deck);
-          db.aiReady=[...(db.aiReady||[]),{id,deck:deck===ALL?UNSORTED:deck,label:String(j.label||'SkillRise').slice(0,40),from:'manabi',cards,t:Date.now()}];
-          toast(`SkillRise から ${cards.length} 枚の候補が届きました`,4000)}
-        db.inboxSeen=[...seen,id].slice(-100); save();
+        takeIn(id,j);
       }
-      ghDel('wasurena/inbox/'+f.name,'got '+id).catch(()=>{});
+      flush().then(()=>ghDel('wasurena/inbox/'+f.name,'got '+id)).catch(()=>{}); // deleted there only once it is on disk here
     }
   }catch(e){}finally{inboxBusy=false;renderReady()}
 }
@@ -2005,6 +2072,7 @@ function renderAway(){
     $('awayRetry').onclick=()=>{db.aiErr=null;renderAway();runAiQueue()};return}
   if(CLOUD){
     if(movedAway){b.classList.remove('hidden');b.innerHTML='<span><b>このリコロは SkillRise の中へ引っ越しました。</b>カードの受け取りと保存は止めています。SkillRise を開いて「リコロを開く」から使ってください。このアイコンはホーム画面から消して大丈夫です。</span>';return}
+    if(!ghConf()&&INSR){b.classList.remove('hidden');b.innerHTML='<span>バックアップと AI は、Mac とつなぐと使えます。カードの受け取りと学習は今のままで使えます</span><button class="btn" id="awayKey">Mac とつなぐ</button>';$('awayKey').onclick=()=>autoKey(true);return}
     if(!ghConf()){b.classList.remove('hidden');b.innerHTML='<span>SkillRise のカードと AI を使うには鍵が要ります。Mac の「鍵を渡す」ページで「鍵をコピー」を押してから →</span><button class="btn" id="awayKey">鍵を貼り付ける</button>';$('awayKey').onclick=pasteGhKey;return}
     if(q){b.classList.remove('hidden');b.innerHTML=`<span>AI の依頼 ${q}件を GitHub で作っています（1〜3分）。</span>`;return}
     if(macUp===false){b.classList.remove('hidden');b.innerHTML='<span>電波がないので、AI と保存は後で。学習はそのまま使えます。</span>';return}
@@ -2477,11 +2545,22 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(c
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 loadDB().then(()=>{
+  dbReady=true; try{takeHand()}catch(e){} // cards SkillRise put straight into this app's storage
+  if(INSR)writeSum(); // SkillRise reads today's count from this even when nothing was studied in this visit
+  // 案4: SkillRise opens ricolo/#start=<sid,…> right after a scene is understood: those cards (new or due) start at once
+  const st=/^#start=([\w:,%-]{3,800})$/.exec(location.hash);
+  if(st){history.replaceState(null,'',location.pathname+location.search);
+    let raw='';try{raw=decodeURIComponent(st[1])}catch(e){}
+    const sids=raw.split(',').filter(x=>/^[\w:-]{3,40}$/.test(x)).slice(0,20), now=Date.now();
+    const got=sids.map(x=>db.cards.find(c=>c.src==='sr:'+x)).filter(Boolean), go=got.filter(c=>c.state==='new'||c.due<=now);
+    if(go.length){const ids=go.slice(0,10).map(c=>c.id);setTimeout(()=>beginStudy({only:true,fromSr:true,ids,newQ:[...ids],total:ids.length}),0)}
+    else if(got.length){const nx=Math.min(...got.map(c=>c.due));setTimeout(()=>toast(`この場面のカードは、今日はもう覚え終わりました。次は ${fmtIvl(nx-now)}後に出てきます`,6000),300)}
+    else setTimeout(()=>toast('この場面のカードはまだ届いていません。少しあとでもう一度',6000),300)}
   if(INSR){$('srBack').classList.remove('hidden');$('aLink').removeAttribute('target')} // the scene opens in the same app, and back comes back here
   if(CLOUD){$('backupNow').textContent='今すぐ GitHub に保存'; $('aiMsg').textContent='GitHub の機械（Claude）が読んで、試験に出そうなところをカードにします（1〜3分）。Mac は使いません。';$('restoreMac').textContent='GitHub から戻す';
     $('backupHint').textContent='1日1回、GitHub の非公開の置き場に自動でバックアップします（前の版も残ります）。電波がない日は次に開いた時に保存します。カードはこの iPhone の中にあるので、電波が無くても学習は続けられます。';
     addEventListener('online',()=>pingMac())}
-  show('home'); pingMac(); askHooks();
+  show('home'); pingMac(); askHooks(); autoKey(false);
   const t=Math.max(db.lastBackup||0,db.lastExport||0);
   if(db.cards.length>=20&&Date.now()-(t||db.cards[0].created)>7*DAY)toast('1週間バックアップできていません。設定 →「データとバックアップ」から保存しておくと安心です',6000);
 });
