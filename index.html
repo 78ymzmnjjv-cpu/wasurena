@@ -799,9 +799,9 @@ function fmtIvl(ms){
 const KEY='wasurena.v1';
 // Categories ("分野" on screen) are still stored as `deck` so old data and backups keep working.
 const ALL='すべて', UNSORTED='未分類';
-const DEF=()=>({aiQueue:[],aiReady:[],cards:[],decks:[UNSORTED,'英単語'],set:{ret:90,newPerDay:20,restEvery:10,typing:false,reviewCap:150,autoSpeak:false,k:1,batchN:10,remindAt:'08:00'},days:{},deck:ALL,log:[],recalls:[]});
+const DEF=()=>({aiQueue:[],aiReady:[],cards:[],decks:[UNSORTED,'英単語'],set:{ret:90,newPerDay:40,np40:1,restEvery:10,typing:false,reviewCap:150,autoSpeak:false,k:1,batchN:10,remindAt:'08:00'},days:{},deck:ALL,log:[],recalls:[]});
 let db=DEF();
-function merge(o){const d=DEF();db={...d,...o,set:{...d.set,...(o.set||{})}};['log','recalls','cards'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});normDecks();migrateCards()}
+function merge(o){const d=DEF();db={...d,...o,set:{...d.set,...(o.set||{})}};['log','recalls','cards'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});if(!(o.set||{}).np40){db.set.np40=1;if(db.set.newPerDay<40)db.set.newPerDay=40}normDecks();migrateCards()}   // 2026-12-13: daily new cards 20 → 40 once; a number set by hand afterwards stays
 // Cards without a category go to 未分類; the deck list always holds 未分類 and every category a card uses.
 function normDecks(){
   const ok=d=>typeof d==='string'&&d.trim()&&d!==ALL;
